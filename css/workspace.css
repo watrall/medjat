@@ -1091,6 +1091,8 @@ h1 {
   height: 18px;
   width: auto;
   max-width: 100%;
+  /* The lettering sits low in the SVG canvas; lift it to the icon's centre line. */
+  transform: translateY(-1.7px);
 }
 .footer-source .icon {
   fill: currentColor;
