@@ -1088,8 +1088,9 @@ h1 {
 }
 .footer-brand img {
   display: block;
-  height: 20px;
+  height: 18px;
   width: auto;
+  max-width: 100%;
 }
 .footer-source .icon {
   fill: currentColor;
