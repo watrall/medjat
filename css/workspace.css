@@ -1101,6 +1101,17 @@ h1 {
   gap: var(--space-sm);
   min-height: 44px;
 }
+@media (max-width: 639px) {
+  .footer-inner {
+    flex-direction: column;
+    justify-content: center;
+  }
+  .footer-end {
+    margin-left: 0;
+    justify-content: center;
+    gap: var(--space-sm) var(--space-lg);
+  }
+}
 
 .mobile-detail-open .results-column,
 .mobile-detail-open .refinements {

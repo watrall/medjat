@@ -2736,3 +2736,26 @@ test('opening another record cancels the citation lookup for the one before', as
   await page.locator('.result-open').nth(1).click();
   await expect.poll(() => aborted.length).toBe(1);
 });
+
+for (const width of [390, 320]) {
+  test(`the footer logos are centered on a ${width}px phone`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const footer = page.locator('.site-footer');
+    await footer.scrollIntoViewIfNeeded();
+    const middle = async (selector) => {
+      const box = await page.locator(selector).boundingBox();
+      return box.x + box.width / 2;
+    };
+    expect(Math.abs((await middle('.footer-attribution')) - width / 2)).toBeLessThan(2);
+    expect(Math.abs((await middle('.footer-end')) - width / 2)).toBeLessThan(2);
+    const [attribution, end] = await Promise.all([
+      page.locator('.footer-attribution').boundingBox(),
+      page.locator('.footer-end').boundingBox(),
+    ]);
+    expect(end.y).toBeGreaterThan(attribution.y + attribution.height - 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  });
+}
