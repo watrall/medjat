@@ -423,9 +423,7 @@ function fingerprintChart(works, { colors, windowSize }) {
     })),
   );
   const HIT = 'hit';
-  // The bar and a little around it respond to the pointer; the gaps between bars do not.
   const BAR_HIT = 22;
-  // One active cell stays at full strength and the rest fade; -1 means nothing is hovered.
   const visuals = (width, active) => {
     const left = Math.min(230, width * 0.3);
     const track = (width - left - 8) / FIELDS.length - 18;
@@ -556,8 +554,6 @@ function fingerprintChart(works, { colors, windowSize }) {
           ],
         });
       };
-      // The cell under the pointer comes from the chart's own coordinates, the same ones the
-      // tooltip uses, so the fade can never land on a different cell than the tooltip names.
       const cellAt = (event) => {
         const [x, y] = chart.convertFromPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [
           event.offsetX,

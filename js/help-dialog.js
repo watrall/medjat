@@ -9,7 +9,6 @@ const LIMITS = {
   largeWindowSize: LARGE_WINDOW_SIZE,
 };
 
-// Search help is a modal opened from any element with data-help-open="<tab>[:<section>]".
 export function createHelpDialog() {
   const dialog = document.getElementById('searchHelp');
   const title = document.getElementById('searchHelpTitle');
@@ -17,7 +16,6 @@ export function createHelpDialog() {
   const tabs = [...dialog.querySelectorAll('[role="tab"]')];
   const panel = (tab) => document.getElementById(tab.getAttribute('aria-controls'));
 
-  // The numbers come from the code that enforces them, so the text cannot drift from it.
   for (const node of dialog.querySelectorAll('[data-help]'))
     node.textContent = LIMITS[node.dataset.help].toLocaleString();
 
@@ -43,7 +41,6 @@ export function createHelpDialog() {
     const trigger = event.target.closest('[data-help-open]');
     if (trigger) open(trigger.dataset.helpOpen);
   });
-  // A click on the backdrop is reported on the dialog itself.
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
   });

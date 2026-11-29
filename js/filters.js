@@ -1,9 +1,6 @@
-// @ts-check
 import { PERIODS, TYPES } from './data.js';
 
-/** @typedef {import('./types.js').Query} Query */
-
-export const FILTER_CONTROLS = Object.freeze([
+const FILTER_CONTROLS = Object.freeze([
   { key: 'period', id: 'periodSelect' },
   { key: 'context', id: 'addEgyptContext', checked: true },
   { key: 'from', id: 'yearFrom' },
@@ -14,20 +11,13 @@ export const FILTER_CONTROLS = Object.freeze([
   { key: 'references', id: 'hasReferences', checked: true },
 ]);
 
-/**
- * @param {Document} document
- * @param {string} id
- * @returns {HTMLInputElement | HTMLSelectElement}
- */
 function control(document, id) {
   const element = document.getElementById(id);
   if (!element) throw new Error(`Missing filter control: ${id}`);
-  return /** @type {HTMLInputElement | HTMLSelectElement} */ (element);
+  return element;
 }
 
-/** @param {Document} document @returns {Record<string, string | boolean>} */
 export function readFilterControls(document) {
-  /** @type {Record<string, string | boolean>} */
   const values = {};
   for (const filter of FILTER_CONTROLS) {
     const element = control(document, filter.id);
@@ -37,31 +27,25 @@ export function readFilterControls(document) {
         '';
       continue;
     }
-    values[filter.key] = filter.checked
-      ? /** @type {HTMLInputElement} */ (element).checked
-      : element.value;
+    values[filter.key] = filter.checked ? element.checked : element.value;
   }
   return values;
 }
 
-/** @param {Document} document @param {Query} query */
 export function writeFilterControls(document, query) {
   for (const filter of FILTER_CONTROLS) {
     const element = control(document, filter.id);
     const value = query[filter.key];
     if (filter.radio) {
       for (const radio of document.querySelectorAll('input[name="publicationType"]'))
-        /** @type {HTMLInputElement} */ (radio).checked =
-          radio.getAttribute('value') === (value || '');
+        radio.checked = radio.getAttribute('value') === (value || '');
       continue;
     }
-    if (filter.checked)
-      /** @type {HTMLInputElement} */ (element).checked = Boolean(value);
+    if (filter.checked) element.checked = Boolean(value);
     else element.value = String(value ?? '');
   }
 }
 
-/** @param {Query} query @returns {string[]} */
 export function queryFilters(query) {
   const filters = [];
   if (query.container) filters.push(`container-title:${query.container}`);
@@ -74,7 +58,6 @@ export function queryFilters(query) {
   return filters;
 }
 
-/** @param {Query} query */
 export function filterEntries(query) {
   const period = PERIODS.find((entry) => entry.id === query.period);
   return [
@@ -90,13 +73,10 @@ export function filterEntries(query) {
   ].filter((entry) => typeof entry.label === 'string' && entry.label.length > 0);
 }
 
-/** @param {Query} query @returns {string[]} */
 export function filterChips(query) {
-  return filterEntries(query).map((entry) => /** @type {string} */ (entry.label));
+  return filterEntries(query).map((entry) => entry.label);
 }
 
-// The applied publication filters as [label, value] pairs. A requirement has no value.
-/** @param {Query} query @returns {string[][]} */
 export function filterParts(query) {
   const years =
     query.from && query.to
@@ -106,14 +86,12 @@ export function filterParts(query) {
         : query.to
           ? `up to ${query.to}`
           : '';
-  return /** @type {string[][]} */ (
-    [
-      years && ['Publication years', years],
-      query.type && ['Type', TYPES.get(query.type) || query.type],
-      query.container && ['Venue', query.container],
-      query.abstract && ['Abstract required'],
-      query.orcid && ['Author ORCID iD required'],
-      query.references && ['References required'],
-    ].filter(Boolean)
-  );
+  return [
+    years && ['Publication years', years],
+    query.type && ['Type', TYPES.get(query.type) || query.type],
+    query.container && ['Venue', query.container],
+    query.abstract && ['Abstract required'],
+    query.orcid && ['Author ORCID iD required'],
+    query.references && ['References required'],
+  ].filter(Boolean);
 }

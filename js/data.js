@@ -1,7 +1,6 @@
 import { isSearchFieldId } from './search-fields.js';
 import { SEVERITY_RANK, updateSeverity } from './updates.js';
 
-// Approximate ranges follow the Egypt Exploration Society's Chronology of Egypt.
 export const PERIODS = [
   { id: 'predynastic', name: 'Predynastic', dates: 'c. 4400–3000 BCE', query: 'Predynastic Egypt' },
   {
@@ -70,7 +69,6 @@ export const TYPES = new Map([
   ['database', 'Database'],
 ]);
 
-// Crossref's type facet names its values differently from the type ids its filter accepts.
 export const FACET_TYPE_IDS = new Map([
   ['Journal Article', 'journal-article'],
   ['Chapter', 'book-chapter'],
@@ -128,7 +126,7 @@ export function doiURL(value) {
   return doi ? `https://doi.org/${doi.split('/').map(encodeURIComponent).join('/')}` : '';
 }
 
-export function safeURL(value) {
+function safeURL(value) {
   try {
     const url = new URL(value);
     return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
@@ -154,7 +152,6 @@ export function orcidURL(value) {
 const array = (value) => (Array.isArray(value) ? value : []);
 const firstText = (value) => plainText(Array.isArray(value) ? value[0] : value);
 
-// Crossref lists the same notice once per source, so merge entries that share a type and DOI.
 export function parseUpdates(list) {
   const merged = new Map();
   for (const entry of array(list)) {
@@ -200,8 +197,6 @@ export function normalizeWork(raw) {
     given: plainText(a.given),
     family: plainText(a.family),
     orcid: orcidURL(a.ORCID),
-    // Crossref reports whether the person proved ownership through ORCID's sign-in. Anything else
-    // must be shown as unauthenticated.
     orcidAuthenticated: Boolean(orcidURL(a.ORCID)) && a['authenticated-orcid'] === true,
     affiliations: array(a.affiliation)
       .map((a) => plainText(a?.name))
@@ -262,8 +257,6 @@ export function normalizeWork(raw) {
 
 const OPEN_LICENSE = /creativecommons\.org|publicdomain/i;
 
-// A publisher-declared Creative Commons or public-domain license that is already in force and
-// covers the content itself, not only text and data mining, makes a publication open access.
 export function openAccess(work) {
   const now = Date.now();
   for (const license of work.licenses) {
@@ -282,7 +275,6 @@ const LICENSE_SCOPE = {
   tdm: 'text and data mining only',
 };
 
-// What the publisher declared, one row per license: its name, and what it covers and from when.
 export function licenseRows(work) {
   return work.licenses.flatMap((license) => {
     const url = safeURL(license?.URL);
@@ -367,7 +359,6 @@ export function readQuery(search = '') {
   };
 }
 
-// Open access narrows the records already loaded, so changing it is not a new search.
 export const searchKey = (query) => queryString({ ...query, access: '' });
 
 export function queryString(query) {

@@ -1,27 +1,21 @@
-// How suggestions look: the "Keep exploring" band under a record's buttons, and the full Explore
-// tab. Every suggestion is drawn as the same card: a title, who and when, and the reason it is here.
-// Nothing in this file fetches anything; the inspector owns the state and passes it in.
 import { displayTitle, doiURL } from './data.js';
 import { el, externalLink, helpLink, icon } from './dom.js';
 
 export const FIRST_SHOWN = 4;
-// A card keeps the same focus key wherever it moves, so focus follows the work, not its place.
 export const exploreCardKey = (thread, suggestion) => `explore-${thread}-${suggestion.id}`;
 
-// What a kind of suggestion is called in a "could not be loaded" message.
 const THREAD_NAMES = {
   'linked-data': 'linked datasets',
   'same-volume': 'other chapters in the book',
   'same-issue': 'the same journal issue',
   'same-people': 'other work by the same people',
-  'author-data': 'datasets by the same author',
+  'author-data': 'datasets created by the same author',
   'same-sources': 'works built on the same sources',
   'read-together': 'works cited together',
-  'similar-terms': 'titles that share terms',
+  'similar-terms': 'similar titles',
 };
-export const threadName = (id) => THREAD_NAMES[id] || id;
+const threadName = (id) => THREAD_NAMES[id] || id;
 
-// "a, b and 2 more": what Medjat is still looking at, in words.
 function spoken(ids) {
   const names = ids.map(threadName);
   if (names.length <= 3)
@@ -29,11 +23,7 @@ function spoken(ids) {
   return `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`;
 }
 
-/**
- * The line that shows Medjat is reaching out: the page's own spinner and what is still being
- * checked. Null once everything has answered.
- */
-export function workingNote(model) {
+function workingNote(model) {
   if (model?.status !== 'loading') return null;
   const text = model.pending?.length ? `Checking ${spoken(model.pending)}…` : 'Finishing up…';
   return el(
@@ -50,7 +40,6 @@ const shortTitle = (seed) => {
 };
 const plural = (count, one, many) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
 
-// "Smith, J.; Lee, K., 2019, Brill": the same shape for a publication and for a dataset.
 function summaryLine({ summary }) {
   const creators = summary.creators.slice(0, 3).join('; ');
   return [
@@ -81,7 +70,6 @@ function openControl(suggestion, key, { onOpen }) {
   );
 }
 
-// `extras` adds what only the Explore tab shows: the evidence and the Save button.
 function card(suggestion, key, handlers, extras = false) {
   const dataset = suggestion.source === 'datacite';
   const evidence = [...suggestion.detail, ...suggestion.alsoBecause.map((line) => `Also: ${line}`)];
@@ -121,7 +109,6 @@ function card(suggestion, key, handlers, extras = false) {
           type: 'button',
           'data-focus-key': `${key}-save`,
           'aria-pressed': String(saved),
-          // Not `disabled`: a disabled button cannot keep focus while it saves.
           'aria-disabled': busy ? 'true' : null,
           onclick: () => {
             if (!busy) handlers.onSave(suggestion);
@@ -133,51 +120,8 @@ function card(suggestion, key, handlers, extras = false) {
   );
 }
 
-/**
- * The strip under the record's buttons: up to three suggestions and a way to see them all.
- * Null when there is nothing to show, so an empty box never appears.
- */
-export function exploreBand(model, handlers) {
-  const working = workingNote(model);
-  // Before the first card arrives the box says only that it is looking; it fades in after a
-  // moment so a quick answer never flashes it.
-  const waiting = !model?.band.length;
-  if (waiting && !working) return null;
-  return el(
-    'section',
-    {
-      class: `explore-band${waiting ? ' is-working' : ''}`,
-      'aria-labelledby': 'explore-band-title',
-    },
-    el(
-      'div',
-      { class: 'explore-band-head' },
-      el('h3', { id: 'explore-band-title' }, 'Keep exploring'),
-      el('p', { class: 'explore-lead' }, `Because you’re reading “${shortTitle(model.seed)}”`),
-    ),
-    !waiting &&
-      el(
-        'ul',
-        { class: 'explore-cards' },
-        model.band.map((suggestion) =>
-          card(suggestion, exploreCardKey('band', suggestion), handlers),
-        ),
-      ),
-    working,
-    !waiting &&
-      el(
-        'button',
-        {
-          class: 'text-button',
-          type: 'button',
-          'data-focus-key': 'explore-see-all',
-          onclick: handlers.onSeeAll,
-        },
-        `See all ${plural(model.total, 'suggestion', 'suggestions')}`,
-        icon('arrow-right'),
-      ),
-  );
-}
+const countBadge = (count) =>
+  el('span', { class: 'tab-count explore-count' }, count.toLocaleString());
 
 function threadSection(thread, handlers, shown) {
   const limit = shown.get(thread.id) ?? FIRST_SHOWN;
@@ -185,7 +129,7 @@ function threadSection(thread, handlers, shown) {
   return el(
     'section',
     { class: 'explore-thread' },
-    el('h3', {}, thread.label),
+    el('h3', {}, thread.label, countBadge(thread.suggestions.length)),
     el(
       'ul',
       { class: 'explore-cards' },
@@ -207,13 +151,7 @@ function threadSection(thread, handlers, shown) {
   );
 }
 
-/** The whole Explore tab. */
 export function explorePanel(model, handlers) {
-  const further = model.groups.find((group) => group.group === 'further');
-  // When the loose matches are all there is, they are shown rather than hidden behind a button.
-  const furtherShown =
-    model.showFurther || model.groups.every((group) => group.group === 'further');
-  const shownGroups = model.groups.filter((group) => group.group !== 'further' || furtherShown);
   const loading = model.status === 'loading' || model.status === 'waiting';
   const interrupted = model.status === 'interrupted';
   return el(
@@ -276,26 +214,9 @@ export function explorePanel(model, handlers) {
         { class: 'scope-note', role: 'status' },
         'Nothing close by could be found for this record. Crossref may not hold the references, volume or author links these suggestions need.',
       ),
-    shownGroups.flatMap((group) =>
+    model.groups.flatMap((group) =>
       group.threads.map((thread) => threadSection(thread, handlers, model.shown)),
     ),
-    further &&
-      !furtherShown &&
-      el(
-        'div',
-        { class: 'explore-further' },
-        el(
-          'button',
-          {
-            class: 'button',
-            type: 'button',
-            'data-focus-key': 'explore-further',
-            onclick: handlers.onFurther,
-          },
-          'Look further out',
-        ),
-        el('p', { class: 'scope-note' }, 'Looser matches: shared title terms.'),
-      ),
     el(
       'p',
       { class: 'citation-note' },
@@ -305,8 +226,6 @@ export function explorePanel(model, handlers) {
   );
 }
 
-// The Explore tab's count: "…" while looking, the total when done, a trailing "+" when some
-// kinds of suggestion could not be loaded.
 export function exploreBadge(model) {
   const looking = !model || model.status === 'loading' || model.status === 'waiting';
   const stopped = model?.status === 'interrupted';

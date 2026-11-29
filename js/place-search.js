@@ -2,7 +2,6 @@ import { fold } from './place-data.js';
 
 const WORD_START = /[^\p{L}\p{N}]+/gu;
 
-// 0 exact, 1 starts with the query, 2 a word starts with it, 3 found only in another name.
 function rank(place, query) {
   if (place.foldedName === query) return 0;
   if (place.foldedName.startsWith(query)) return 1;

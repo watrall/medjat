@@ -3,13 +3,11 @@ import { isFieldSearch, searchField } from './search-fields.js';
 
 const KEY = 'medjat-search-history-v1';
 export const MAX_RECENT = 6;
-export const MAX_KEPT = 12;
+const MAX_KEPT = 12;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
-// A short time for a search card: "5 min ago", "3 h ago", "Yesterday", then "12 Nov" (with the year
-// when it is not this one). A month name reads the same everywhere; numeric dates do not.
 export function whenSearched(iso, now = new Date()) {
   const date = new Date(iso);
   if (!iso || Number.isNaN(date.getTime())) return '';
@@ -44,7 +42,6 @@ export function describeSearch(query) {
 
 export function createSearchHistory({ storage } = {}) {
   let entries = [];
-  // Kept searches and the newest recent ones stay; anything older falls away.
   const trim = () => {
     const kept = entries.filter((entry) => entry.kept).slice(0, MAX_KEPT);
     const recent = entries.filter((entry) => !entry.kept).slice(0, MAX_RECENT);

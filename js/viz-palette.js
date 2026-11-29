@@ -1,6 +1,5 @@
 let context;
 
-// Chart libraries cannot read oklch(), so each token is painted once and read back as a hex value.
 function hex(css) {
   context ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   context.clearRect(0, 0, 1, 1);

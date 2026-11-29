@@ -26,7 +26,6 @@ CACHE = ROOT / '.cache' / 'pleiades'
 DUMPS = 'https://atlantides.org/downloads/pleiades/dumps/'
 FILES = {'places': 'pleiades-places-latest.csv.gz', 'names': 'pleiades-names-latest.csv.gz'}
 
-# Reviewed starting points. The label is what the app shows; the aliases come from the name policy.
 FEATURED = {
     '756512': 'Abydos', '149576487': 'Amarna', '786037': 'Hierakonpolis',
     '736963': 'Memphis', '796289136': 'Saqqara', '442962448': 'Giza',
@@ -38,8 +37,6 @@ FEATURED = {
     '736918': 'Hawara', '736953': 'Lahun', '864388873': 'Deir el-Medina',
 }
 
-# Pleiades feature types grouped into the categories people filter by. Types not listed here
-# (roads, provinces, rivers, labels, peoples, regions) do not describe a site and are dropped.
 CATEGORIES = {
     'settlement': ('Settlement or town', ['settlement', 'settlement-modern', 'fortified-settlement']),
     'sacred': ('Temple or sanctuary', ['temple', 'temple-2', 'sanctuary']),
@@ -53,7 +50,6 @@ CATEGORIES = {
 }
 TYPE_TO_CATEGORY = {t: key for key, (_, types) in CATEGORIES.items() for t in types}
 
-# Pleiades period keys grouped to the periods Egyptian archaeology uses.
 PERIODS = {
     'pharaonic': 'Pharaonic',
     'ptolemaic': 'Ptolemaic',
@@ -86,7 +82,6 @@ def inside_egypt(lat, lon):
         return True
     if lat <= 29.49:
         return lon <= 34.92
-    # The Sinai border runs from Taba (34.89, 29.49) to Rafah (34.27, 31.22).
     return lon <= 34.89 - (min(lat, 31.22) - 29.49) * 0.358
 
 

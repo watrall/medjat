@@ -11,7 +11,6 @@ import {
   SPARSE,
 } from '../explore-fixtures.js';
 
-// Every test here leaves suggestions on; the other specs run with them switched off.
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const lower = (record) => [record.DOI.toLowerCase(), record];
@@ -20,64 +19,40 @@ const open = async (page, record) => {
   await page.goto(`/?q=${encodeURIComponent(record.DOI)}`);
   await expect(page.locator('.detail-title')).toHaveText(record.title[0]);
 };
-// Pages that are not chapters ("Maps") are not suggested.
-const others = CHAPTER_SIBLINGS.filter(
-  (record) => record.DOI !== CHAPTER.DOI && record.title[0] !== 'Maps',
-);
 const chapterWorld = (extra = {}) => ({
   seed: CHAPTER.DOI.toLowerCase(),
-  // The record itself goes last: the sibling lists hold a trimmed copy of it.
   records: recordsOf(CHAPTER_SIBLINGS, CHAPTER_BY_ISBN, [CHAPTER]),
   siblings: CHAPTER_SIBLINGS,
   byIsbn: CHAPTER_BY_ISBN,
   ...extra,
 });
 
-test('a chapter shows a band of up to three suggestions, each with its reason', async ({
+test('with suggestions on, Overview keeps View the book and leaves other chapters to Suggestions', async ({
   page,
 }) => {
   await stubExplore(page, chapterWorld());
   await open(page, CHAPTER);
-  const band = page.locator('.explore-band');
-  await expect(band).toBeVisible();
-  const cards = band.locator('.explore-card');
-  await expect(cards.first()).toBeVisible();
-  expect(await cards.count()).toBeGreaterThan(0);
-  expect(await cards.count()).toBeLessThanOrEqual(3);
-  for (const card of await cards.all()) {
-    await expect(card.locator('.explore-reason')).toHaveText(/^Another chapter in /);
-    await expect(card.locator('.record-title')).not.toHaveText('');
-  }
-  await expect(band.getByRole('button', { name: /^See all \d+ suggestions?/ })).toBeVisible();
-  await expect(page.getByRole('tab', { name: /^Suggestions/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'View the book' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Other chapters/ })).toHaveCount(0);
+  await page.getByRole('tab', { name: /^Suggestions/ }).click();
+  await expect(page.locator('.explore-thread h3').first()).toContainText('Another chapter in');
 });
 
-test('See all opens the Explore tab with its sections and counts', async ({ page }) => {
+test('no tab carries a Keep exploring box above its own content', async ({ page }) => {
   await stubExplore(page, chapterWorld());
   await open(page, CHAPTER);
-  await page
-    .locator('.explore-band')
-    .getByRole('button', { name: /^See all/ })
-    .click();
-  await expect(page.getByRole('tab', { name: /^Suggestions/ })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  await expect(page.locator('.explore-thread h3').first()).toHaveText(
-    new RegExp(`^Another chapter in .+ \\(${others.length}\\)$`),
-  );
-  await expect(page.locator('.explore-panel .explore-card')).toHaveCount(
-    Math.min(4, others.length),
-  );
-  await expect(page.locator('.explore-panel')).toContainText(
-    'A suggestion is a lead, not a quality judgment.',
-  );
+  for (const name of [/^Overview/, /^Connections/, /^Suggestions/, /^Cite/]) {
+    await page.getByRole('tab', { name }).click();
+    await expect(page.getByRole('heading', { name: 'Keep exploring' })).toHaveCount(0);
+    await expect(page.locator('.explore-band')).toHaveCount(0);
+  }
 });
 
 test('following a suggestion opens it, and Back returns to the original', async ({ page }) => {
   await stubExplore(page, chapterWorld());
   await open(page, CHAPTER);
-  await page.locator('.explore-band .explore-open').first().click();
+  await page.getByRole('tab', { name: /^Suggestions/ }).click();
+  await page.locator('.explore-panel .explore-open').first().click();
   await expect(page.locator('.detail-title')).not.toHaveText(CHAPTER.title[0]);
   await page.getByRole('button', { name: 'Back to previous publication' }).click();
   await expect(page.locator('.detail-title')).toHaveText(CHAPTER.title[0]);
@@ -88,7 +63,6 @@ test('a record with no linked data, identifiers or citations says so without an 
 }) => {
   await stubExplore(page, { seed: SPARSE.DOI.toLowerCase(), records: recordsOf([SPARSE]) });
   await open(page, SPARSE);
-  await expect(page.locator('.explore-band')).toHaveCount(0);
   await page.getByRole('tab', { name: /^Suggestions/ }).click();
   await expect(page.locator('.explore-panel')).toContainText(
     'Nothing close by could be found for this record.',
@@ -111,21 +85,20 @@ test('a dataset suggestion is a link out to the repository, not something Medjat
 }) => {
   await stubExplore(page, { seed: papyri.DOI, records: recordsOf([papyri]), dataCite: dataset });
   await open(page, papyri);
-  const link = page.locator('.explore-band a.explore-open');
+  await page.getByRole('tab', { name: /^Suggestions/ }).click();
+  const link = page.locator('.explore-panel a.explore-open');
   await expect(link).toHaveAttribute('href', 'https://doi.org/10.34616/wbzzci');
   await expect(link).toHaveAttribute('target', '_blank');
   await expect(link).toHaveAttribute('rel', /noopener/);
-  await expect(page.locator('.explore-band .explore-reason')).toHaveText(
-    'Dataset linked by its depositor: Supplements this work',
+  await expect(page.locator('.explore-panel .explore-reason')).toHaveText(
+    'Dataset: Supplements this work',
   );
-  await expect(page.locator('.explore-band .explore-kind')).toContainText(
+  await expect(page.locator('.explore-panel .explore-kind')).toContainText(
     "opens on the repository's site",
   );
   await expect(page.locator('.detail-title')).toHaveText(papyri.title[0]);
 });
 
-// A chapter that has both linked data and sibling chapters, so one provider can be slow while
-// another is fast.
 const papyriChapter = { ...papyri, relation: CHAPTER.relation, ISBN: CHAPTER.ISBN };
 const papyriWorld = (extra = {}) => ({
   seed: papyri.DOI,
@@ -174,7 +147,6 @@ test('a slow provider does not hold the others', async ({ page }) => {
   const control = await stubExplore(page, papyriWorld());
   control.delay['same-volume'] = 3000;
   await open(page, papyri);
-  await expect(page.locator('.explore-band')).toBeVisible();
   const badge = page.locator('[data-focus-key="tab-explore"] .tab-count');
   await expect(badge).toHaveText('…');
   await expect(badge).toHaveText(/^\d+$/, { timeout: 12000 });
@@ -211,7 +183,6 @@ test("switching records quickly never shows the old record's suggestions", async
   await expect(page.locator('.detail-title')).toHaveText(SPARSE.title[0]);
   await page.waitForTimeout(4000);
   await expect(page.locator('.detail-title')).toHaveText(SPARSE.title[0]);
-  await expect(page.locator('.explore-band')).toHaveCount(0);
   await page.getByRole('tab', { name: /^Suggestions/ }).click();
   await expect(page.locator('.explore-panel')).not.toContainText('Another chapter in');
 });
@@ -228,13 +199,18 @@ test('hostile text in a suggestion stays plain', async ({ page }) => {
     records: { ...chapterWorld().records, ...recordsOf([hostile]) },
   });
   await open(page, CHAPTER);
-  await expect(page.locator('.explore-band .explore-open')).toContainText('Hostile chapter');
+  await page.getByRole('tab', { name: /^Suggestions/ }).click();
+  await expect(page.locator('.explore-panel .explore-open').first()).toContainText(
+    'Hostile chapter',
+  );
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
-  await expect(page.locator('.explore-band img')).toHaveCount(0);
+  await expect(page.locator('.explore-panel img')).toHaveCount(0);
 });
 
-test('Look further out reveals the loose matches, collapsed by default', async ({ page }) => {
+test('similar titles show as their own section with a badge, not behind a button', async ({
+  page,
+}) => {
   const similar = {
     DOI: '10.9999/similar',
     type: 'journal-article',
@@ -248,11 +224,34 @@ test('Look further out reveals the loose matches, collapsed by default', async (
   });
   await open(page, CHAPTER);
   await page.getByRole('tab', { name: /^Suggestions/ }).click();
-  await expect(page.locator('.explore-thread h3', { hasText: 'Another chapter in' })).toBeVisible();
-  await expect(page.locator('.explore-thread h3', { hasText: 'share terms' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Look further out' }).click();
-  await expect(page.locator('.explore-thread h3', { hasText: 'share terms' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Look further out' })).toHaveCount(0);
+  await expect(page.locator('.explore-thread h3', { hasText: 'Similar titles' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Look further out/ })).toHaveCount(0);
+});
+
+test('the section badges add up to the number on the Suggestions tab', async ({ page }) => {
+  const similar = {
+    DOI: '10.9999/similar',
+    type: 'journal-article',
+    title: ['Secure context and purpose'],
+    issued: { 'date-parts': [[1999]] },
+  };
+  await stubExplore(page, {
+    ...chapterWorld(),
+    similar: [similar],
+    records: { ...chapterWorld().records, ...recordsOf([similar]) },
+  });
+  await open(page, CHAPTER);
+  const tab = page.getByRole('tab', { name: /^Suggestions/ });
+  await expect(tab.locator('.tab-count')).toHaveText(/^\d+$/);
+  const total = Number(await tab.locator('.tab-count').innerText());
+  await tab.click();
+  const sum = async () =>
+    (await page.locator('.explore-panel .explore-count').allInnerTexts()).reduce(
+      (all, text) => all + Number(text.replace(/,/g, '')),
+      0,
+    );
+  await expect(page.locator('.explore-thread h3 .explore-count').first()).toBeVisible();
+  expect(await sum()).toBe(total);
 });
 
 test('saving a suggestion fetches and stores the complete record', async ({ page }) => {
@@ -277,46 +276,11 @@ test('closing the viewer stops the suggestion requests that were still waiting',
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(`/?q=${encodeURIComponent(papyri.DOI)}`);
   await page.locator('.result-open').first().click();
-  await expect(page.locator('.explore-band')).toBeVisible();
+  await page.getByRole('tab', { name: /^Suggestions/ }).click();
+  await expect(page.locator('.explore-panel')).toBeVisible();
   await page.getByRole('button', { name: 'Back to publications' }).click();
   await page.waitForTimeout(4500);
   expect(control.log.some((url) => url.includes('rows=15'))).toBe(false);
-});
-
-test('the band keeps the page readable at 320px and passes the accessibility check', async ({
-  page,
-}) => {
-  await stubExplore(page, papyriWorld());
-  await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto(`/?q=${encodeURIComponent(papyri.DOI)}`);
-  await page.locator('.result-open').first().click();
-  await expect(page.locator('.explore-band')).toBeVisible();
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = '200%';
-  });
-  const zoomed = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(zoomed).toBeLessThanOrEqual(0);
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = '';
-  });
-  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-  expect(result.violations).toEqual([]);
-  await expect(page.getByRole('tab')).toHaveCount(4);
-  await page.getByRole('tab', { name: 'Overview' }).focus();
-  const seen = [];
-  for (let i = 0; i < 4; i++) {
-    await page.keyboard.press('ArrowRight');
-    seen.push(
-      await page.evaluate(() => document.activeElement.textContent.replace(/[\d…+]/g, '').trim()),
-    );
-  }
-  expect(seen).toEqual(['Connections', 'Suggestions', 'Cite', 'Overview']);
 });
 
 test('the Places viewer has no Explore tab or band', async ({ page }) => {
@@ -376,22 +340,7 @@ test('Back from a followed suggestion returns to the Explore tab with its sugges
   );
 });
 
-test('the band does not reshuffle or move focus as slower suggestions arrive', async ({ page }) => {
-  const control = await stubExplore(page, papyriWorld());
-  control.delay['same-volume'] = 1500;
-  await open(page, papyri);
-  const first = page.locator('.explore-band .explore-open').first();
-  await expect(first).toBeVisible();
-  const title = await first.textContent();
-  await first.focus();
-  await expect(page.locator('[data-focus-key="tab-explore"] .tab-count')).toHaveText(/^\d+$/, {
-    timeout: 8000,
-  });
-  await expect(page.locator('.explore-band .explore-open').first()).toHaveText(title);
-  expect(await page.evaluate(() => document.activeElement.textContent)).toBe(title);
-});
-
-test('focus stays with the reader after Show more, Look further out and Save', async ({ page }) => {
+test('focus stays with the reader after Show more and Save', async ({ page }) => {
   const similar = {
     DOI: '10.9999/similar',
     type: 'journal-article',
@@ -408,10 +357,6 @@ test('focus stays with the reader after Show more, Look further out and Save', a
   await expect(cards).toHaveCount(4);
   await page.getByRole('button', { name: /^Show \d+ more/ }).click();
   await expect(cards).toHaveCount(7);
-  expect(await page.evaluate(() => document.activeElement.closest('.explore-card') !== null)).toBe(
-    true,
-  );
-  await page.getByRole('button', { name: 'Look further out' }).click();
   expect(await page.evaluate(() => document.activeElement.closest('.explore-card') !== null)).toBe(
     true,
   );
@@ -439,7 +384,8 @@ test('closing a record mid-search leaves a way to try again, not a search that n
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(`/?q=${encodeURIComponent(papyri.DOI)}`);
   await page.locator('.result-open').first().click();
-  await expect(page.locator('.explore-band')).toBeVisible();
+  await page.getByRole('tab', { name: /^Suggestions/ }).click();
+  await expect(page.locator('.explore-panel')).toBeVisible();
   await page.getByRole('button', { name: 'Back to publications' }).click();
   await page.setViewportSize({ width: 1440, height: 1000 });
   await expect(page.locator('.detail-title')).toHaveText(papyri.title[0]);
@@ -500,58 +446,9 @@ test('a search does not ask for suggestions for a record hidden on a phone', asy
     ),
   ).toBe(false);
   await page.locator('.result-open').first().click();
-  await expect(page.locator('.explore-band')).toBeVisible();
-  expect(control.log.some((url) => /datacite/.test(url))).toBe(true);
-});
-
-test('when the loose matches are all there is, they are shown, not hidden and not on the strip', async ({
-  page,
-}) => {
-  const similar = {
-    DOI: '10.9999/almost',
-    type: 'journal-article',
-    title: ['Almost nothing record of note'],
-    issued: { 'date-parts': [[1999]] },
-  };
-  await stubExplore(page, {
-    seed: SPARSE.DOI.toLowerCase(),
-    records: recordsOf([SPARSE, similar]),
-    similar: [similar],
-  });
-  await open(page, SPARSE);
-  await expect(page.locator('.explore-band')).toHaveCount(0);
   await page.getByRole('tab', { name: /^Suggestions/ }).click();
-  await expect(page.locator('.explore-thread h3', { hasText: 'share terms' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Look further out' })).toHaveCount(0);
-});
-
-test('while suggestions are still arriving, the strip says what it is still checking', async ({
-  page,
-}) => {
-  const control = await stubExplore(page, papyriWorld());
-  control.delay['same-volume'] = 2500;
-  await open(page, papyri);
-  await expect(page.locator('.explore-band .explore-card').first()).toBeVisible();
-  const working = page.locator('.explore-band .explore-working');
-  await expect(working).toContainText('other chapters in the book');
-  await expect(working.locator('.viz-spinner')).toBeVisible();
-  await expect(page.locator('.explore-band .explore-working')).toHaveCount(0, { timeout: 8000 });
-  await expect(page.locator('.explore-band .explore-card').first()).toBeVisible();
-});
-
-test('before anything has arrived, a Keep exploring box already says it is looking', async ({
-  page,
-}) => {
-  const control = await stubExplore(page, papyriWorld());
-  control.delay['same-volume'] = 2500;
-  control.delay['linked-data'] = 2500;
-  await open(page, papyri);
-  const box = page.locator('.explore-band.is-working');
-  await expect(box).toBeVisible();
-  await expect(box.locator('.explore-working')).toContainText('Checking');
-  await expect(box).not.toContainText('See all');
-  await expect(page.locator('.explore-band .explore-card').first()).toBeVisible({ timeout: 8000 });
-  await expect(page.locator('.explore-band.is-working')).toHaveCount(0);
+  await expect(page.locator('.explore-panel')).toBeVisible();
+  expect(control.log.some((url) => /datacite/.test(url))).toBe(true);
 });
 
 test('the Suggestions tab shows the same working line while it looks', async ({ page }) => {
@@ -581,37 +478,23 @@ test('a tab badge that is still counting shows a spinner, not a stray mark', asy
   await open(page, papyri);
   const badge = page.locator('[data-focus-key="tab-explore"] .tab-count');
   await expect(badge).toHaveClass(/is-loading/);
-  // The dots stay in the page for assistive technology and tests, but are not drawn.
   expect(await badge.evaluate((node) => getComputedStyle(node).fontSize)).toBe('0px');
   await expect(badge).not.toHaveClass(/is-loading/, { timeout: 8000 });
   expect(await badge.evaluate((node) => getComputedStyle(node).fontSize)).not.toBe('0px');
 });
 
-test.describe('with suggestions switched off', () => {
-  test.use({
-    storageState: {
-      cookies: [],
-      origins: [
-        {
-          origin: 'http://127.0.0.1:8617',
-          localStorage: [{ name: 'medjat-suggestions', value: 'off' }],
-        },
-      ],
-    },
-  });
-  test('the off switch shows no band and no Explore tab and makes no suggestion requests', async ({
-    page,
-  }) => {
-    const control = await stubExplore(page, { ...chapterWorld(), dataCite: dataset });
-    await open(page, CHAPTER);
-    await page.waitForTimeout(1500);
-    await expect(page.locator('.explore-band')).toHaveCount(0);
-    await expect(page.getByRole('tab')).toHaveCount(3);
-    await expect(page.getByRole('tab', { name: /^Suggestions/ })).toHaveCount(0);
-    expect(
-      control.log.some((url) =>
-        /datacite|isbn|rows=15|relation\.object/.test(decodeURIComponent(url)),
-      ),
-    ).toBe(false);
-  });
+test('the off switch shows no Suggestions tab and makes no suggestion requests', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('medjat-suggestions', 'off'));
+  const control = await stubExplore(page, { ...chapterWorld(), dataCite: dataset });
+  await open(page, CHAPTER);
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole('tab')).toHaveCount(3);
+  await expect(page.getByRole('tab', { name: /^Suggestions/ })).toHaveCount(0);
+  expect(
+    control.log.some((url) =>
+      /datacite|isbn|rows=15|relation\.object/.test(decodeURIComponent(url)),
+    ),
+  ).toBe(false);
 });

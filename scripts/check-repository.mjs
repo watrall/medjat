@@ -3,7 +3,6 @@ import { repositoryFiles } from './release-files.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 const allowed = new Set(repositoryFiles);
-// Retired application and GitHub Pages files are permitted in legacy commits only.
 const legacy = new Set([
   '.nojekyll',
   'css/style.css',

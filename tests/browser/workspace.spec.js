@@ -3,7 +3,6 @@ import { readFile, writeFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { choosePlace, stubPlaceServices, stubCitations } from './fixtures.js';
 
-// Synthetic records are isolated to tests. The application has no fixture mode.
 const publication = (i) => ({
   DOI: `10.1234/test-record-${i}`,
   title: [
@@ -42,8 +41,6 @@ async function fixtures(
   } = {},
 ) {
   const requests = [];
-  // A fixed sequence of random numbers makes the landing draw the same every time, with
-  // Hierakonpolis first.
   await page.addInitScript(() => {
     let seed = 18;
     Math.random = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
@@ -823,7 +820,6 @@ test('an ORCID iD badge follows ORCID display rules in results and the inspector
   await fixtures(page, { authenticated: true });
   await page.goto('/?q=ancient+egypt');
   await expect(page.locator('.result-row')).toHaveCount(25);
-  // Authenticated: the solid icon, no label, linked to the ORCID record. Compact rows use 16px.
   const first = page.locator('.result-row').first();
   const link = first.locator('.orcid-link');
   await expect(link).toHaveCount(1);
@@ -837,9 +833,7 @@ test('an ORCID iD badge follows ORCID display rules in results and the inspector
   await expect(icon).toHaveAttribute('alt', 'ORCID iD');
   await expect(icon).toHaveAttribute('src', 'assets/orcid/orcid-id.svg');
   await expect(icon).toHaveAttribute('width', '16');
-  // The coauthor without an iD gets no badge.
   await expect(first.locator('.orcid-badge')).toHaveCount(1);
-  // Not reported as authenticated: ORCID's unauthenticated icon, and no visible label.
   const second = page.locator('.result-row').nth(1);
   await expect(second.locator('.orcid-link img')).toHaveAttribute(
     'src',
@@ -851,7 +845,6 @@ test('an ORCID iD badge follows ORCID display rules in results and the inspector
     'aria-label',
     'View ORCID record - 0000-0002-1825-0097 (Ada Researcher), unauthenticated',
   );
-  // The inspector uses ORCID's optimal 24px icon.
   await first.locator('.result-open').click();
   const detail = page.locator('.detail-authors .orcid-link img');
   await expect(detail).toHaveCount(1);
@@ -887,7 +880,6 @@ test('untrusted metadata remains text instead of executable markup', async ({ pa
   await expect(page.locator('.result-row')).toHaveCount(25);
   await expect(page.locator('.result-open').first()).toHaveText('A "quoted" title');
   await expect(page.locator('.result-row img:not([src^="assets/orcid/"])')).toHaveCount(0);
-  // The record's malformed iD is dropped, so only the other rows offer ORCID's icon.
   await expect(page.locator('.result-row').first().locator('.orcid-badge')).toHaveCount(0);
   await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);
   expect(await page.evaluate(() => window.crossrefInjection)).toBeUndefined();
@@ -1037,7 +1029,6 @@ for (const width of [320, 390, 768, 1024, 1440]) {
   test(`sticky search hands off without overflow or layout shifts at ${width}px`, async ({
     page,
   }) => {
-    // Phones use the navigation bar's search button instead (see the phone header test).
     test.skip(width < 640, 'phone header');
     await page.setViewportSize({ width, height: 844 });
     await fixtures(page);
@@ -1084,7 +1075,6 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     await page.locator('#navSearchInput').fill('Hierakonpolis draft');
     await expect(page.locator('#searchInput')).toHaveValue('Hierakonpolis draft');
     await page.evaluate(() => window.scrollTo(0, 0));
-    // A focused input stays usable until the user leaves it.
     await expect(nav).toHaveAttribute('aria-hidden', 'false');
     await page.locator('#searchInput').focus();
     await expect(nav).toHaveAttribute('aria-hidden', 'true');
@@ -1426,7 +1416,6 @@ test('the search help dialog has tabs, branding, live limits and a contained foc
     'true',
   );
   await expect(dialog.getByRole('heading', { name: 'What you can search for' })).toBeVisible();
-  // Keyboard: arrows move between tabs.
   await dialog.getByRole('tab', { name: 'How to search' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(dialog.getByRole('tab', { name: 'Limitations' })).toBeFocused();
@@ -1436,7 +1425,6 @@ test('the search help dialog has tabs, branding, live limits and a contained foc
   );
   await expect(dialog.getByRole('heading', { name: 'How Crossref returns results' })).toBeVisible();
   await expect(dialog.getByRole('heading', { name: 'What the metadata contains' })).toBeVisible();
-  // The numbers come from the same constants the application enforces.
   const limits = await page.evaluate(async () => {
     const [crossref, aggregates] = await Promise.all([
       import('/js/crossref.js'),
@@ -1452,7 +1440,6 @@ test('the search help dialog has tabs, branding, live limits and a contained foc
   });
   for (const [key, value] of Object.entries(limits))
     await expect(dialog.locator(`[data-help="${key}"]`)).toHaveText(value);
-  // Focus stays inside, and the page behind is not reachable.
   for (let i = 0; i < 8; i++) await page.keyboard.press('Tab');
   expect(
     await page.evaluate(() =>
@@ -1582,7 +1569,6 @@ test('workspace tabs restore each reading position and Collection can map its sa
     .getByRole('tab', { name: /^Connections/ })
     .click();
   const { x, y, width, height } = await page.locator('#collectionNav').boundingBox();
-  // Layout is still settling after the row and tab clicks, so record the position once it holds.
   let exploreScroll = -1;
   await expect
     .poll(async () => {
@@ -1594,7 +1580,6 @@ test('workspace tabs restore each reading position and Collection can map its sa
     .toBe(true);
   expect(exploreScroll).toBeGreaterThan(0);
 
-  // Click the sticky control in place so the driver does not scroll it into view first.
   await page.mouse.click(x + width / 2, y + height / 2);
   await expect(page.locator('.collection-actions-menu')).not.toHaveAttribute('open', '');
   await expect(page.locator('.result-open').first()).toBeInViewport();
@@ -2386,7 +2371,6 @@ test('recent searches fill the width on the same three columns as the tiles belo
 test('recent searches hold the six newest, with kept ones pinned above them', async ({ page }) => {
   await seedSearches(page, 9);
   await page.goto('/');
-  // Two kept searches, then the six newest of the seven others.
   await expect(page.locator('.history-row')).toHaveCount(8);
   await expect(page.locator('.history-query').nth(2)).toHaveText('topic 2');
   await expect(page.locator('.history-query').nth(7)).toHaveText('topic 7');

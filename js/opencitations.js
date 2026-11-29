@@ -1,10 +1,8 @@
 import { normalizeDOI } from './data.js';
 import { request } from './crossref.js';
 
-export const OPENCITATIONS_API = 'https://api.opencitations.net/index/v2';
+const OPENCITATIONS_API = 'https://api.opencitations.net/index/v2';
 
-// Crossref reports how many works cite a record but not which ones. OpenCitations lists them.
-// Returns the citing DOIs, newest first. OpenCitations cannot limit or page this answer.
 export async function getCitingDOIs(doi, options = {}) {
   const target = normalizeDOI(doi);
   if (!target) return { dois: [] };
@@ -25,8 +23,6 @@ export async function getCitingDOIs(doi, options = {}) {
   return { dois: [...found.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([id]) => id) };
 }
 
-// How many works cite this one, from a tiny answer. A famous work can have tens of thousands of
-// citations, so the whole list is only worth asking for after the count says it is small.
 export async function getCitationCount(doi, options = {}) {
   const target = normalizeDOI(doi);
   if (!target) return 0;

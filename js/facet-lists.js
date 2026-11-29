@@ -1,13 +1,12 @@
 import { TYPES } from './data.js';
 import { el, helpLink, icon } from './dom.js';
 
-export const FACET_VISIBLE = 9;
+const FACET_VISIBLE = 9;
 const NOTE =
   'Counts are records Crossref matched on any of your words, so they run higher than the results you will find relevant.';
 
 const count = (value, id) => el('span', { class: 'facet-count', id }, value.toLocaleString());
 
-// The radio is named by the type alone; the count is read as its description.
 function typeRow({ id, label, count: total }, selected) {
   const countId = `facet-count-${id || 'all'}`;
   return el(

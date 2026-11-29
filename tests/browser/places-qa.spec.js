@@ -149,7 +149,7 @@ test('500 saved works remain searchable and accessible at narrow widths and enla
   await expect(page.locator('#assignPlaceSearch')).toBeFocused();
   await expect(page.locator('#assignPlaceSearch')).toBeInViewport();
   await page.locator('#assignPlaceSearch').fill('Researcher499');
-  await expect(page.locator('#assignPlaceWork option')).toHaveCount(3); // placeholder, one match, retained selection
+  await expect(page.locator('#assignPlaceWork option')).toHaveCount(3);
   await page.locator('#assignPlaceWork').selectOption('10.1234/large-499');
   await expect(page.locator('.place-assignment-preview')).toContainText('Researcher499');
   for (const width of [1440, 768, 390, 320]) {

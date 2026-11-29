@@ -59,7 +59,6 @@ export function createHistoryList(section, list, clearButton, { history, onOpen 
     );
   }
 
-  // After a change the list is rebuilt, so put focus back where the reader was.
   function render({ keep, index } = {}) {
     const entries = [...history.kept(), ...history.recent()];
     section.hidden = !entries.length;

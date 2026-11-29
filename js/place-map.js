@@ -1,4 +1,3 @@
-// Loaded only when Places opens. Geographic data and tiles have separate provenance.
 import { icon } from './dom.js';
 import { primaryName } from './place-data.js';
 export async function createPlaceMap(
@@ -33,8 +32,6 @@ export async function createPlaceMap(
       onError();
     }
   });
-  // Every place is drawn only once the map is zoomed in; until then the map shows featured
-  // places, major sites, places with saved publications and the selected place.
   const DETAIL_ZOOM = 9;
   const prominent = (site) =>
     site.featured || site.major || site.id === selected || getCount(site.id) > 0;
@@ -55,7 +52,6 @@ export async function createPlaceMap(
     layer.clearLayers();
     const size = map.getSize(),
       groups = [];
-    // Screen-space grouping preserves distinct 44px targets at every zoom.
     const ordered = [...sites].sort(
       (a, b) => Number(b.id === selected) - Number(a.id === selected) || b.latitude - a.latitude,
     );

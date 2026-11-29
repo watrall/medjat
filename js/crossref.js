@@ -2,23 +2,27 @@ import { PERIODS, normalizeDOI, normalizeWork, parseUpdates } from './data.js';
 import { queryFilters } from './filters.js';
 import { isFieldSearch, searchField } from './search-fields.js';
 
+function normalizeAll(items) {
+  return items.flatMap((raw) => {
+    try {
+      return [normalizeWork(raw)];
+    } catch {
+      return [];
+    }
+  });
+}
 export const API = 'https://api.crossref.org';
 export const CONTACT = 'admin@wunderkammer.dev';
 export const PAGE_SIZE = 25;
 export const DATE_BROWSE_LIMIT = 10000;
-// The most records Crossref sends in a single request.
 export const MAX_ROWS = 1000;
 const cache = new Map();
 const TTL = 5 * 60 * 1000;
-// Suggestions make about thirty requests per record; a small cache would flush the user's search pages.
 const CACHE_LIMIT = 150;
 const pending = [];
 let activeRequests = 0,
   lastStarted = 0,
   dispatchTimer;
-// Stay below the polite pool's reported 3 requests/second, including retries.
-// All features share this queue so a background check cannot crowd out search.
-// Background work (suggestions) is dispatched only when no normal request is waiting.
 function reserveRequest(signal, priority = 'normal') {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
@@ -36,7 +40,6 @@ function reserveRequest(signal, priority = 'normal') {
 function dispatch() {
   if (dispatchTimer || activeRequests >= 2 || !pending.length) return;
   const normal = pending.findIndex((waiting) => waiting.priority !== 'background');
-  // Background work never takes the last free slot, so a search never waits for one.
   if (normal === -1 && activeRequests >= 1) return;
   const delay = Math.max(0, lastStarted + 400 - Date.now());
   if (delay) {
@@ -65,7 +68,6 @@ function dispatch() {
   dispatch();
 }
 
-// Crossref matches words, not stems: "Egypt" does not find works that only say "Egyptian".
 export const EGYPT_CONTEXT = 'ancient Egypt Egyptian';
 export function addedSearchTerms(query) {
   const period = PERIODS.find((p) => p.id === query.period);
@@ -118,10 +120,6 @@ function wait(ms, signal) {
   });
 }
 
-/**
- * @param {string} url
- * @param {{signal?: AbortSignal, format?: 'json' | 'text', headers?: Record<string, string>, fetcher?: typeof fetch, fresh?: boolean, shared?: boolean, service?: string, priority?: 'normal' | 'background'}} [options]
- */
 export async function request(
   url,
   {
@@ -142,7 +140,6 @@ export async function request(
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
   for (let attempt = 0; attempt < 3; attempt++) {
     let response, body;
-    // Only Crossref requests share the polite-pool queue; another host must not slow search.
     const release = shared ? await reserveRequest(combined, priority) : () => {};
     try {
       response = await fetcher(url, {
@@ -212,13 +209,7 @@ export async function searchWorks(query, { cursor = '*', signal, fetcher } = {})
   const message = response.body?.message;
   if (!Array.isArray(message?.items) || !Number.isFinite(message['total-results']))
     throw new Error('Crossref returned an unexpected response. Please retry.');
-  const items = message.items.flatMap((raw) => {
-    try {
-      return [normalizeWork(raw)];
-    } catch {
-      return [];
-    }
-  });
+  const items = normalizeAll(message.items);
   const next = message['next-cursor'];
   const dateSorted = byDate(query);
   const nextOffset = (cursor === '*' ? 0 : Number(cursor)) + message.items.length;
@@ -246,19 +237,11 @@ export async function findCitationMatches(label, options = {}) {
   url.searchParams.set('rows', '3');
   url.searchParams.set('mailto', CONTACT);
   const response = await request(url.toString(), options);
-  return (response.body?.message?.items || []).flatMap((raw) => {
-    try {
-      return [normalizeWork(raw)];
-    } catch {
-      return [];
-    }
-  });
+  return normalizeAll(response.body?.message?.items || []);
 }
 
 export const UPDATE_BATCH = 40;
 
-// Looks up update notices for many DOIs at once. Only DOIs Crossref returns appear in each
-// batch's map, and an empty list means Crossref knows the work and lists no notices.
 export async function checkUpdates(dois, { signal, fetcher, onBatch } = {}) {
   for (let start = 0; start < dois.length; start += UPDATE_BATCH) {
     const batch = dois.slice(start, start + UPDATE_BATCH);
@@ -282,7 +265,6 @@ export async function checkUpdates(dois, { signal, fetcher, onBatch } = {}) {
 
 export const RELATED_LIMIT = 20;
 
-// One request for several records by DOI. DOIs Crossref does not hold are simply absent.
 export async function getWorks(dois, options = {}) {
   const wanted = [...new Set(dois.map(normalizeDOI).filter(Boolean))].slice(0, RELATED_LIMIT);
   if (!wanted.length) return new Map();
@@ -294,20 +276,12 @@ export async function getWorks(dois, options = {}) {
   const response = await request(`${API}/works?${params}`, options);
   const items = response.body?.message?.items;
   if (!Array.isArray(items)) throw new Error('Crossref returned an unexpected response.');
-  const works = new Map();
-  for (const raw of items)
-    try {
-      const work = normalizeWork(raw);
-      works.set(work.doi, work);
-    } catch {
-      // A record that cannot be normalized is shown by its DOI alone.
-    }
+  const works = new Map(normalizeAll(items).map((work) => [work.doi, work]));
   return works;
 }
 
 export const BOOK_CHAPTER_LIMIT = 100;
 
-// Crossref matches relation.object against the identifier exactly as the member deposited it.
 export async function getBookChapters(bookID, options = {}) {
   const params = new URLSearchParams({
     filter: `relation.type:is-part-of,relation.object:${bookID}`,
@@ -318,13 +292,7 @@ export async function getBookChapters(bookID, options = {}) {
   const response = await request(`${API}/works?${params}`, options);
   const message = response.body?.message;
   if (!Array.isArray(message?.items)) throw new Error('Crossref returned an unexpected response.');
-  const works = message.items.flatMap((raw) => {
-    try {
-      return [normalizeWork(raw)];
-    } catch {
-      return [];
-    }
-  });
+  const works = normalizeAll(message.items);
   const start = (work) => Number.parseInt(work.pages, 10);
   works.sort(
     (a, b) => (start(a) || Infinity) - (start(b) || Infinity) || a.title.localeCompare(b.title),
@@ -332,8 +300,6 @@ export async function getBookChapters(bookID, options = {}) {
   return { works, total: message['total-results'] };
 }
 
-// One /works request for suggestions. A record that cannot be read is skipped, not thrown, and
-// the answer may be a trimmed record, so it is for listing and following, never for saving.
 export async function getWorksByFilter(
   filter,
   {
@@ -353,27 +319,18 @@ export async function getWorksByFilter(
   if (select) params.set('select', select);
   if (sort) params.set('sort', sort);
   if (order) params.set('order', order);
-  // Only `query.*` terms may be added; nothing here can replace rows, filter or mailto.
   for (const [key, value] of Object.entries(query))
     if (key.startsWith('query.')) params.set(key, value);
   const response = await request(`${API}/works?${params}`, { signal, fetcher, fresh, priority });
   const message = response.body?.message;
   if (!Array.isArray(message?.items)) throw new Error('Crossref returned an unexpected response.');
-  const works = message.items.flatMap((raw) => {
-    try {
-      return [normalizeWork(raw)];
-    } catch {
-      return [];
-    }
-  });
+  const works = normalizeAll(message.items);
   return {
     works,
     total: Number.isFinite(message['total-results']) ? message['total-results'] : works.length,
   };
 }
 
-// The other chapters of a book, found through the book's ISBN. Anything that is not a
-// well-formed ISBN-10 or ISBN-13 asks nothing.
 export function cleanISBN(isbn) {
   const digits = typeof isbn === 'string' ? isbn.replace(/[\s-]/g, '').toUpperCase() : '';
   return /^(?:\d{9}[\dX]|\d{13})$/.test(digits) ? digits : '';
@@ -384,7 +341,6 @@ export async function getWorksByISBN(isbn, options = {}) {
   return getWorksByFilter(`isbn:${digits},type:book-chapter`, options);
 }
 
-// Looser matches: publications whose titles share terms, kept to ancient Egypt like the search box.
 export function searchBibliographic(terms, { rows = 15, ...options } = {}) {
   const words = typeof terms === 'string' ? terms.trim() : '';
   if (!words) return Promise.resolve({ works: [], total: 0 });

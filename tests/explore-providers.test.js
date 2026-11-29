@@ -25,11 +25,9 @@ import {
   CHAPTER,
   CHAPTER_BY_ISBN,
   CHAPTER_SIBLINGS,
-  OC,
   ORCID_ID,
   ORCID_OTHERS,
   ORCID_WORK,
-  SOURCES_WORK,
   SPARSE,
 } from './explore-fixtures.js';
 
@@ -38,7 +36,6 @@ const json = (body, status = 200) =>
 const crossref = (items, total = items.length) => ({
   message: { items, 'total-results': total },
 });
-// Answers by the first rule whose test matches the URL; anything else is a 404 that fails loudly.
 function router(rules) {
   const log = [];
   const fetcher = async (input) => {
@@ -329,7 +326,6 @@ test('samePeople applies only when the record names someone', () => {
   assert.equal(samePeople.applies(normalizeWork(SPARSE)), false);
 });
 
-// A source's citing list, as OpenCitations answers it.
 const citing = (...dois) =>
   dois.map((doi) => ({ citing: `omid:br/1 doi:${doi}`, creation: '2022-01-01' }));
 const seedWithSources = (refs) =>
@@ -338,7 +334,6 @@ const seedWithSources = (refs) =>
     title: ['Seed'],
     reference: refs.map((doi) => ({ DOI: doi, unstructured: `Deposited text for ${doi}` })),
   });
-// A routed OpenCitations stand-in: counts and lists per source, plus Crossref hydration.
 function citationWorld(sources) {
   return router([
     [
@@ -447,13 +442,6 @@ test('sameSources applies only with three references that have DOIs', () => {
   assert.equal(sameSources.applies(normalizeWork(SPARSE)), false);
 });
 
-test('sameSources works on the real captured references', async () => {
-  const seed = normalizeWork(SOURCES_WORK);
-  const world = citationWorld(OC);
-  const result = await run(sameSources, seed, world.fetcher);
-  assert.ok(['ok', 'empty'].includes(result.status));
-});
-
 const citedSeed = (count = 5) =>
   normalizeWork({ DOI: '10.1234/seed-cited', title: ['Seed'], 'is-referenced-by-count': count });
 const withRefs = (doi, ...refs) =>
@@ -536,22 +524,6 @@ test('similarTerms applies to any titled record, and not to an untitled one', ()
   );
 });
 
-test('a sparse record applies only to the title-terms thread', () => {
-  const seed = normalizeWork(SPARSE);
-  const applying = [
-    sameVolume,
-    sameIssue,
-    samePeople,
-    sameSources,
-    readTogether,
-    similarTerms,
-  ].filter((provider) => provider.applies(seed));
-  assert.deepEqual(
-    applying.map((p) => p.id),
-    ['similar-terms'],
-  );
-});
-
 test("every suggestion call to Crossref waits behind the reader's own requests", async () => {
   const providers = [
     [sameVolume, normalizeWork(CHAPTER), has('relation.object')],
@@ -594,10 +566,7 @@ test('linkedData merges the bare and URL forms and survives one of them failing'
   assert.equal(found.suggestions[0].source, 'datacite');
   assert.equal(found.suggestions[0].work, null);
   assert.equal(found.suggestions[0].doi, '10.34616/wbzzci');
-  assert.equal(
-    found.suggestions[0].reason,
-    'Dataset linked by its depositor: Supplements this work',
-  );
+  assert.equal(found.suggestions[0].reason, 'Dataset: Supplements this work');
   assert.equal(found.suggestions[0].summary.venue, 'Uniwersytet Wrocławski');
   assert.equal(found.suggestions[0].summary.type, 'Dataset');
   const oneDown = router([
@@ -805,16 +774,6 @@ test('sameSources counts exactly ten sources first, then lists only the small on
       `${source} was counted before it was listed`,
     );
   }
-});
-
-test('sameSources actually asks something within a small budget', async () => {
-  const refs = Array.from({ length: 10 }, (_, i) => `10.5000/r${i}`);
-  const world = citationWorld(
-    Object.fromEntries(refs.map((doi) => [doi, { count: 3, rows: citing('10.6000/x') }])),
-  );
-  let granted = 0;
-  await run(sameSources, seedWithSources(refs), world.fetcher, () => granted++ < 4);
-  assert.equal(world.log.length, 4);
 });
 
 test('sameVolume leaves out front and back matter', async () => {

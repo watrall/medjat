@@ -20,15 +20,7 @@ import {
   RELATED_LIMIT,
 } from './crossref.js';
 import { getCitingDOIs } from './opencitations.js';
-import { assemble, selectBand } from './explore-select.js';
-import {
-  exploreBadge,
-  exploreBand,
-  exploreCardKey,
-  exploreLabel,
-  explorePanel,
-  FIRST_SHOWN,
-} from './explore-view.js';
+import { createExplore } from './explore-state.js';
 import { citationLine, nameSeparator } from './citation-line.js';
 import { el, icon, externalLink, emptyState, helpLink, notify, nameWithOrcid } from './dom.js';
 import { downloadText } from './download.js';
@@ -63,9 +55,6 @@ const BASE_TABS = [
   ['connections', 'Connections'],
   ['cite', 'Cite'],
 ];
-// Suggestions found for a record, kept for five minutes so stepping back is instant.
-const EXPLORE_TTL = 5 * 60 * 1000;
-const exploreCache = new Map();
 let inspectorInstances = 0;
 
 export function createInspector(
@@ -100,17 +89,28 @@ export function createInspector(
     citersAbort = null;
   let book = null;
   let bookElement = null;
-  // Suggestions are opt-in: a viewer without `suggest` (the Places viewer) has no band, no tab
-  // and makes no requests.
-  let exploreModel = null,
-    exploreAbort = null;
-  const exploreSaving = new Set();
   const tabList = () =>
     suggest ? [...BASE_TABS.slice(0, 2), ['explore', 'Suggestions'], BASE_TABS[2]] : BASE_TABS;
   let trail = [],
     referenceLimit = 20,
     followError = '',
     following = false;
+  const explore =
+    suggest &&
+    createExplore({
+      root,
+      suggest,
+      getTab: () => tab,
+      showTab: (id) => {
+        tab = id;
+        render();
+      },
+      follow: (doi) => follow(doi),
+      isFollowing: () => following,
+      isSaved,
+      onSave,
+      onChange,
+    });
   let sites = [],
     sitesRequested = false,
     focusAfterSites = null;
@@ -169,17 +169,12 @@ export function createInspector(
     citers = null;
     citersAbort?.abort();
     citersAbort = new AbortController();
-    exploreAbort?.abort();
-    exploreAbort = new AbortController();
-    visibilityWatcher?.disconnect();
-    visibilityWatcher = null;
-    exploreModel = work && suggest ? newExploreModel(work) : null;
-    exploreAnnouncement = '';
+    explore?.reset(work);
     book = work?.type === 'book-chapter' && work.partOf ? { loading: true } : null;
     if (!fromReference) trail = [];
     render();
     if (work) loadCiters();
-    if (work && suggest) startWhenVisible();
+    if (work) explore?.start();
     if (book) loadBook();
     focusAfterSites =
       restorePage && reading?.focusKey?.startsWith('place-') ? reading.focusKey : null;
@@ -226,9 +221,7 @@ export function createInspector(
           class: 'inspector-close',
           'aria-label': 'Back to publications',
           onclick: () => {
-            // Nothing may keep asking for suggestions behind the results list.
-            exploreAbort?.abort();
-            if (exploreModel?.status === 'loading') exploreModel.status = 'interrupted';
+            explore?.stop();
             onClose?.();
           },
         },
@@ -287,11 +280,7 @@ export function createInspector(
             'aria-controls': `${citationStyleId}-panel`,
             'data-focus-key': `tab-${id}`,
             'aria-label':
-              id === 'connections'
-                ? connectionLabel()
-                : id === 'explore'
-                  ? exploreLabel(exploreModel)
-                  : label,
+              id === 'connections' ? connectionLabel() : id === 'explore' ? explore.label() : label,
             'aria-selected': String(tab === id),
             tabindex: tab === id ? '0' : '-1',
             onclick: () => choose(id),
@@ -311,7 +300,7 @@ export function createInspector(
           },
           label,
           id === 'connections' && connectionBadge(),
-          id === 'explore' && exploreBadge(exploreModel),
+          id === 'explore' && explore.badge(),
         ),
       );
     root.append(
@@ -396,8 +385,7 @@ export function createInspector(
     });
     if (tab === 'overview') overview(content);
     else if (tab === 'connections') connections(content);
-    else if (tab === 'explore' && exploreModel)
-      content.append(explorePanel(exploreModel, exploreHandlers()));
+    else if (tab === 'explore' && explore?.model) content.append(explore.panel());
     else cite(content);
     const actions = el('div', { class: 'detail-actions' });
     if (onSave) actions.append(actionButton(work));
@@ -408,13 +396,12 @@ export function createInspector(
     );
     root.append(
       actions,
-      ...(exploreModel ? [exploreBand(exploreModel, exploreHandlers())] : []).filter(Boolean),
-      ...(suggest
+      ...(explore
         ? [
             el(
               'p',
               { class: 'sr-only', role: 'status', 'data-explore-status': '' },
-              exploreAnnouncement,
+              explore.announcement,
             ),
           ]
         : []),
@@ -464,21 +451,22 @@ export function createInspector(
           icon('book-open'),
           'View the book',
         ),
-        el(
-          'button',
-          {
-            class: 'button',
-            'data-focus-key': 'chapters',
-            'aria-expanded': String(chaptersOpen),
-            'aria-controls': 'book-chapters',
-            disabled: chapters?.loading,
-            onclick: toggleChapters,
-          },
-          others ? `Other chapters (${others.length})` : 'Other chapters',
-          icon('chevron-down'),
-        ),
+        !explore &&
+          el(
+            'button',
+            {
+              class: 'button',
+              'data-focus-key': 'chapters',
+              'aria-expanded': String(chaptersOpen),
+              'aria-controls': 'book-chapters',
+              disabled: chapters?.loading,
+              onclick: toggleChapters,
+            },
+            others ? `Other chapters (${others.length})` : 'Other chapters',
+            icon('chevron-down'),
+          ),
       ),
-      chapterPanel(others),
+      !explore && chapterPanel(others),
     );
     return bookElement;
   }
@@ -491,7 +479,6 @@ export function createInspector(
       findChapters();
     }
   }
-  // Replaces only the book section, so a note being typed in the same panel is not lost.
   async function loadBook() {
     const id = generation;
     try {
@@ -825,7 +812,6 @@ export function createInspector(
     const text = plainText(type.replaceAll('-', ' '));
     return text ? text[0].toUpperCase() + text.slice(1) : 'Related record';
   }
-  // The book a chapter belongs to has its own section, so it is not listed a second time.
   function relationEntries() {
     const entries = [];
     for (const [type, values] of Object.entries(work.relations))
@@ -963,8 +949,6 @@ export function createInspector(
           : el('small', { role: 'status' }, 'Crossref returned no candidates for this citation.')),
     );
   }
-  // Everything the Connections tab can list. Null until the citations have been looked up.
-  // When that lookup failed the number is only what is known without it.
   function connectionCount() {
     if (!citers || citers.loading) return null;
     const known = work.references.length + relationEntries().length;
@@ -998,9 +982,6 @@ export function createInspector(
       text,
     );
   }
-  // The citations' DOIs load when a record opens so the tab can show a count. Their titles
-  // load later, only if the tab is opened. Each lookup writes only to the state object it
-  // started with, so a slow answer for one record can never change another's.
   async function loadCiters() {
     if (citers) return;
     const record = work,
@@ -1028,229 +1009,11 @@ export function createInspector(
     }
     if (citers === state && tab === 'connections') render();
   }
-  // Updates the badge in place, so a lookup finishing never moves focus.
   function refreshConnectionBadge() {
     const button = root.querySelector('[data-focus-key="tab-connections"]');
     if (!button) return;
     button.setAttribute('aria-label', connectionLabel());
     button.querySelector('.tab-count')?.replaceWith(connectionBadge());
-  }
-  // ---- Suggestions -------------------------------------------------------------------------
-  const newExploreModel = (record) => ({
-    seed: record,
-    status: 'loading',
-    byThread: new Map(),
-    results: [],
-    groups: [],
-    band: [],
-    total: 0,
-    failed: [],
-    showFurther: false,
-    shown: new Map(),
-  });
-  // Everything the reader already has in front of them is left out of the suggestions.
-  function alreadyHave(record) {
-    const have = new Set([record.doi]);
-    for (const reference of record.references) {
-      const doi = normalizeDOI(reference?.DOI);
-      if (doi) have.add(doi);
-    }
-    for (const entries of Object.values(record.relations))
-      for (const entry of Array.isArray(entries) ? entries : []) {
-        const doi = normalizeDOI(entry?.id);
-        if (doi) have.add(doi);
-      }
-    return have;
-  }
-  // Rebuilds what the screen shows from the results so far. Threads are kept in provider order so
-  // headings never reshuffle as answers arrive, and the band keeps the cards it already shows:
-  // later answers only fill empty places.
-  function settleExplore(model) {
-    const order = suggest?.order || [];
-    const results = [...model.byThread.values()].sort(
-      (a, b) => order.indexOf(a.id) - order.indexOf(b.id),
-    );
-    const { groups, total } = assemble(results, { exclude: alreadyHave(model.seed) });
-    const present = new Map(
-      groups
-        .flatMap((group) => group.threads.flatMap((thread) => thread.suggestions))
-        .map((suggestion) => [suggestion.id, suggestion]),
-    );
-    const kept = model.band.map((suggestion) => present.get(suggestion.id)).filter(Boolean);
-    const fill = selectBand(groups, 3).filter((s) => !kept.some((k) => k.id === s.id));
-    model.results = results;
-    model.groups = groups;
-    model.total = total;
-    model.band = [...kept, ...fill].slice(0, 3);
-    model.failed = results
-      .filter((result) => result.status === 'failed' || result.status === 'timeout')
-      .map((result) => result.id);
-    // What is still being asked, for the "Checking …" line.
-    model.pending =
-      model.status === 'loading'
-        ? (model.expected || suggest?.order || []).filter((id) => !model.byThread.has(id))
-        : [];
-  }
-  // A search opens its first result without the reader choosing it, and on a phone that record is
-  // hidden. Suggestions wait until the record can actually be seen.
-  let visibilityWatcher = null;
-  function startWhenVisible() {
-    const model = exploreModel;
-    if (root.getClientRects().length > 0 || typeof ResizeObserver === 'undefined')
-      return loadExplore();
-    model.status = 'waiting';
-    visibilityWatcher = new ResizeObserver(() => {
-      if (root.getClientRects().length === 0) return;
-      visibilityWatcher.disconnect();
-      visibilityWatcher = null;
-      if (exploreModel === model) loadExplore();
-    });
-    visibilityWatcher.observe(root);
-  }
-  async function loadExplore(only = null) {
-    const record = work;
-    if (exploreAbort.signal.aborted) exploreAbort = new AbortController();
-    if (!exploreModel || exploreModel.seed !== record) exploreModel = newExploreModel(record);
-    const model = exploreModel;
-    if (!only) {
-      const cached = exploreCache.get(record.doi);
-      const fresh = cached && Date.now() - cached.time < EXPLORE_TTL;
-      if (cached && !fresh) exploreCache.delete(record.doi);
-      Object.assign(model, newExploreModel(record));
-      if (fresh) {
-        model.byThread = new Map(cached.results.map((result) => [result.id, result]));
-        model.status = 'done';
-        settleExplore(model);
-        refreshExplore();
-        announceExplore();
-        return;
-      }
-    }
-    model.status = 'loading';
-    model.expected = only;
-    // A retried kind is pending again until it answers.
-    for (const id of only || []) model.byThread.delete(id);
-    settleExplore(model);
-    refreshExplore();
-    announceExplore('Looking for suggestions…');
-    const signal = exploreAbort.signal;
-    try {
-      await suggest(record, {
-        signal,
-        only,
-        onThread: (result) => {
-          if (exploreModel !== model || model.status !== 'loading') return;
-          model.byThread.set(result.id, result);
-          settleExplore(model);
-          refreshExplore();
-        },
-      });
-    } catch {
-      // Aborted when the reader moved on, or every provider failed; the model shows what it has.
-    }
-    if (exploreModel !== model || signal.aborted) return;
-    model.status = 'done';
-    settleExplore(model);
-    if (!model.failed.length)
-      exploreCache.set(record.doi, { time: Date.now(), results: model.results });
-    refreshExplore();
-    announceExplore();
-  }
-  // One live region that sits outside everything that is redrawn, so the count is announced once.
-  function announceExplore(text = '') {
-    if (!exploreModel) return;
-    const { total } = exploreModel;
-    exploreAnnouncement =
-      text ||
-      (total
-        ? `${total.toLocaleString()} ${total === 1 ? 'suggestion' : 'suggestions'} found`
-        : 'No suggestions found');
-    const node = root.querySelector('[data-explore-status]');
-    if (node) node.textContent = exploreAnnouncement;
-  }
-  // Where focus goes when the control that had it is replaced (for example after Show more).
-  let exploreFocus = null;
-  // The last thing the live region said, kept so a full redraw of the record does not blank it.
-  let exploreAnnouncement = '';
-  // Redraws only the suggestion parts, so typing in a note or reading elsewhere is never disturbed.
-  function refreshExplore() {
-    if (!exploreModel || !root.isConnected) return;
-    const focusKey =
-      exploreFocus ||
-      (root.contains(document.activeElement) ? document.activeElement?.dataset.focusKey : null);
-    exploreFocus = null;
-    const handlers = exploreHandlers();
-    const band = exploreBand(exploreModel, handlers);
-    const old = root.querySelector('.explore-band');
-    const oldNote =
-      old?.classList.contains('is-working') && old.querySelector('.explore-working span');
-    const newNote =
-      band?.classList.contains('is-working') && band.querySelector('.explore-working span');
-    if (oldNote && newNote) oldNote.textContent = newNote.textContent;
-    else if (band) {
-      if (old) old.replaceWith(band);
-      else root.querySelector('[role="tabpanel"]')?.before(band);
-    } else old?.remove();
-    const button = root.querySelector('[data-focus-key="tab-explore"]');
-    if (button) {
-      button.setAttribute('aria-label', exploreLabel(exploreModel));
-      button.querySelector('.tab-count')?.replaceWith(exploreBadge(exploreModel));
-    }
-    const panel = root.querySelector('[data-explore-panel]');
-    if (panel && tab === 'explore') panel.replaceWith(explorePanel(exploreModel, handlers));
-    if (focusKey)
-      root
-        .querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`)
-        ?.focus({ preventScroll: true });
-    onChange();
-  }
-  function exploreHandlers() {
-    return {
-      onOpen: (suggestion) => {
-        if (!following) follow(suggestion.doi);
-      },
-      onSeeAll: () => {
-        tab = 'explore';
-        render();
-        root.querySelector('[data-focus-key="tab-explore"]')?.focus({ preventScroll: true });
-      },
-      onMore: (id) => {
-        const thread = exploreModel.groups.flatMap((g) => g.threads).find((t) => t.id === id);
-        const next = thread?.suggestions[exploreModel.shown.get(id) ?? FIRST_SHOWN];
-        exploreModel.shown.set(id, Infinity);
-        if (next) exploreFocus = exploreCardKey(id, next);
-        refreshExplore();
-      },
-      onFurther: () => {
-        exploreModel.showFurther = true;
-        const further = exploreModel.groups.find((g) => g.group === 'further')?.threads[0];
-        if (further?.suggestions[0])
-          exploreFocus = exploreCardKey(further.id, further.suggestions[0]);
-        refreshExplore();
-      },
-      onRetry: () => {
-        if (exploreModel.status === 'loading') return;
-        loadExplore(exploreModel.status === 'interrupted' ? null : [...exploreModel.failed]);
-      },
-      isSaved: (id) => isSaved(id),
-      isBusy: (id) => exploreSaving.has(id),
-      onSave: onSave && saveSuggestion,
-    };
-  }
-  // A suggestion arrives with a trimmed record, so saving fetches the complete one first.
-  async function saveSuggestion(suggestion) {
-    if (exploreSaving.has(suggestion.id)) return;
-    if (isSaved(suggestion.id)) return onSave(suggestion.work);
-    exploreSaving.add(suggestion.id);
-    refreshExplore();
-    try {
-      onSave(await getWork(suggestion.doi));
-    } catch (error) {
-      notify(error.message);
-    } finally {
-      exploreSaving.delete(suggestion.id);
-      refreshExplore();
-    }
   }
   function citationCredit() {
     return el(
@@ -1399,7 +1162,6 @@ export function createInspector(
             .join('. ') ||
           doi ||
           'Reference details not supplied';
-        // Some publishers deposit their own list numbers inside the citation text.
         const label = deposited.replace(new RegExp(`^\\s*\\[?${index + 1}[.)\\]]\\s+(?=\\S)`), '');
         const searchable = !doi && label.length > 15 && label !== 'Reference details not supplied';
         list.append(

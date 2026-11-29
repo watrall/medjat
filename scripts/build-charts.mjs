@@ -1,8 +1,6 @@
 import { build } from 'esbuild';
 import { copyFile, mkdir } from 'node:fs/promises';
 
-// The chart library is bundled once, with only the charts Medjat draws, and the result is
-// committed like the other vendored files. Run this after changing the list below.
 const entry = `
 import * as echarts from 'echarts/core';
 import { BarChart, ScatterChart, TreemapChart } from 'echarts/charts';

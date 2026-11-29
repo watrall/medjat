@@ -7,7 +7,6 @@ body {
   color: var(--color-ink);
   font: 400 var(--text-body)/1.55 var(--font-body);
   -webkit-font-smoothing: antialiased;
-  /* Long unbroken strings (DOIs, URLs, names) wrap instead of spilling out of their box. */
   overflow-wrap: break-word;
 }
 button,
@@ -213,7 +212,6 @@ legend {
   border-color: var(--color-accent);
   color: var(--color-accent);
 }
-/* Tab icons need the room of a full desktop header; narrower headers already wrap without them. */
 .nav-icon {
   display: none;
   inline-size: 18px;
@@ -244,14 +242,21 @@ legend {
     transform: scaleX(1);
   }
 }
-.nav-count {
+.nav-count,
+.tab-count {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 2.2em;
+  padding: 0 0.5em;
+  border-radius: 999px;
   background: var(--color-subtle);
-  min-width: 24px;
-  padding: 0 0.4rem;
-  border-radius: var(--radius-round);
-  font-size: var(--text-caption);
+  color: var(--color-ink);
+  line-height: 1.6;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+.nav-count {
+  font-size: var(--text-caption);
 }
 .crossref-attribution {
   flex: none;
@@ -727,19 +732,14 @@ h1 {
   font-size: var(--text-label);
 }
 .tab-count {
-  display: inline-block;
-  min-width: 1.5em;
   margin-left: 0.4em;
-  padding: 0 0.45em;
-  border-radius: 999px;
-  background: var(--color-subtle);
-  color: var(--color-ink);
   font-size: 0.8em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.6;
-  text-align: center;
 }
 .inspector-tab[aria-selected='true'] .tab-count {
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+.explore-count {
   background: var(--color-accent);
   color: var(--color-surface);
 }
@@ -780,7 +780,6 @@ h1 {
 .orcid-link img {
   display: block;
 }
-/* The 16px icon keeps a 24px target without making the line taller or pushing the comma away. */
 .orcid-badge.is-compact .orcid-link {
   margin-block: -4px;
   margin-inline: 0 -4px;
@@ -1090,7 +1089,6 @@ h1 {
   height: 18px;
   width: auto;
   max-width: 100%;
-  /* The lettering sits low in the SVG canvas; lift it to the icon's centre line. */
   transform: translateY(-1.7px);
 }
 .footer-source .icon {
@@ -1193,18 +1191,12 @@ h1 {
   }
   .refinements {
     grid-column: auto;
-    border-right: 1px solid var(--color-line);
   }
   .refinements summary {
     min-height: 28px;
   }
 }
 @media (max-width: 639px) {
-  .nav-count {
-    min-width: 20px;
-    padding-inline: 3px;
-  }
-
   .intro {
     padding-block: var(--space-lg) var(--space-base);
   }
@@ -1415,7 +1407,6 @@ p {
   }
 }
 .research-tools {
-  /* A grid item: without this the wide citation network would stretch the page, not scroll itself. */
   min-width: 0;
   margin-block: var(--space-lg);
   border-block: 1px solid var(--color-line);
@@ -1882,7 +1873,6 @@ p {
   font-weight: 650;
 }
 
-/* Medjat wordmark: retain the existing typography and allow its full subtitle to reflow. */
 .brand {
   min-inline-size: 0;
   flex-shrink: 1;
@@ -1904,7 +1894,6 @@ p {
   }
 }
 
-/* Search and refinement workspace */
 html {
   scroll-padding-top: calc(var(--masthead-height, 8rem) + var(--space-base));
 }
@@ -2035,7 +2024,6 @@ html {
   min-block-size: 44px;
   line-height: inherit;
 }
-/* Lowercase text sits below its line box centre, so a centred icon reads high. */
 .search-links .icon {
   transform: translateY(1px);
 }
@@ -2237,9 +2225,6 @@ html {
   .workspace {
     grid-template-columns: 240px minmax(0, 1.2fr) minmax(345px, 0.9fr);
   }
-  .refinements {
-    padding-right: var(--space-lg);
-  }
   .refinements > summary {
     min-height: 44px;
   }
@@ -2319,7 +2304,6 @@ html {
   cursor: default;
 }
 
-/* Preserve the original tabs, with search beside them and attribution at the far right. */
 .nav-search-slot {
   flex: 1 1 10rem;
   min-width: 8rem;
@@ -2345,7 +2329,6 @@ html {
     display: contents;
   }
   .nav-search {
-    /* Keep the last measured geometry inside the header while the view is resizing. */
     --nav-search-fit: min(var(--nav-search-width, 12rem), calc(100% - 2 * var(--space-sm)));
     left: clamp(
       var(--space-sm),
@@ -2707,7 +2690,6 @@ html {
   .history-actions {
     margin-inline-start: calc(var(--space-sm) * -1);
   }
-  /* Undo the actions' negative margin so the time lines up with the search text above it. */
   .history-time {
     padding-inline-start: var(--space-sm);
   }
@@ -3061,8 +3043,6 @@ html {
     flex: 1 1 100%;
   }
 }
-/* Button text reads from the left on phones, so a wrapped label lines up the same on a
-   <button> (centered by default) and on a link. */
 @media (max-width: 639px) {
   button,
   .button {
@@ -3384,7 +3364,6 @@ html {
     flex-wrap: wrap;
   }
 }
-/* Touch targets on phones: the chart legend, its data table and the header actions. */
 @media (max-width: 639px) {
   .viz-actions .button,
   .viz-legend button,
@@ -3398,13 +3377,11 @@ html {
   }
 }
 
-/* Phone header: the logo on its own, then a navigation bar with tabs and a search button. */
 .search-toggle,
 .filters-toggle-label {
   display: none;
 }
 @media (max-width: 639px) {
-  /* Only the navigation bar stays pinned, so the header wrappers must not form a box. */
   .masthead,
   .masthead-inner {
     display: contents;
@@ -3446,7 +3423,6 @@ html {
     gap: 4px;
     min-height: 48px;
   }
-  /* The scrolling bar would clip an outset focus ring. */
   .nav-button:focus-visible {
     outline-offset: -2px;
   }
@@ -3471,7 +3447,6 @@ html {
     color: var(--color-accent);
   }
 
-  /* Animating the row track is the only way to reveal content of unknown height without script. */
   .search-area {
     display: grid;
     grid-template-rows: 1fr;
@@ -3482,7 +3457,6 @@ html {
   .search-area-inner {
     min-height: 0;
     overflow: hidden;
-    /* Room for the focus ring, which the clipping would otherwise cut off. */
     margin: -4px;
     padding: 4px;
   }
@@ -3496,7 +3470,6 @@ html {
       visibility 0s var(--duration-slow);
   }
 
-  /* Filters: a full-width Show / Hide button under the search fields. */
   .refinements {
     padding: 0;
     border: 0;
@@ -3546,7 +3519,6 @@ html {
   }
 }
 
-/* Search help dialog */
 .inline-help {
   display: inline;
   padding: 0;
@@ -3557,7 +3529,6 @@ html {
 .inline-help:hover {
   color: var(--color-accent-hover);
 }
-/* Hiding the page scrollbar behind the backdrop must not shift the page. */
 html:has(.help-dialog[open]) {
   overflow: hidden;
   scrollbar-gutter: stable;
@@ -3597,7 +3568,6 @@ html:has(.help-dialog[open]) {
 .help-dialog[open]::backdrop {
   opacity: 1;
 }
-/* The state to enter from; the closed rules above are the state to leave to. */
 @starting-style {
   .help-dialog[open] {
     opacity: 0;
@@ -3695,21 +3665,6 @@ html:has(.help-dialog[open]) {
   }
 }
 
-/* Keep exploring: the strip under a record's buttons, and the Explore tab. */
-.explore-band {
-  margin-block: var(--space-base);
-  padding: var(--space-base);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-base);
-  background: var(--color-subtle);
-}
-.explore-band-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-xs) var(--space-base);
-}
-.explore-band h3,
 .explore-thread h3 {
   margin: 0;
   font-size: var(--text-label);
@@ -3782,16 +3737,7 @@ html:has(.help-dialog[open]) {
 .explore-thread {
   margin-block-start: var(--space-lg);
 }
-.explore-further {
-  margin-block: var(--space-lg);
-}
-@media print {
-  .explore-band {
-    display: none;
-  }
-}
 
-/* The line that shows suggestions are still being looked for. */
 .explore-working {
   display: flex;
   align-items: center;
@@ -3800,33 +3746,14 @@ html:has(.help-dialog[open]) {
   color: var(--color-muted);
   font-size: var(--text-caption);
 }
-/* A box that has nothing in it yet fades in after a moment, so a quick answer never flashes it. */
-.explore-band.is-working {
-  opacity: 0;
-  animation: explore-appear 0.2s ease 0.5s forwards;
-}
-@keyframes explore-appear {
-  to {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .explore-band.is-working {
-    opacity: 1;
-    animation: none;
-  }
-}
 
-/* A tab count that is still being worked out shows a small spinner. The dots stay in the page for
-   assistive technology and tests but are not drawn, because on their own they read as a stray mark. */
 .tab-count.is-loading {
-  /* Sizes are in rem because the dots' own font size is zero. */
   font-size: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.9rem;
-  min-height: 1.2rem;
+  min-width: 1.8rem;
+  min-height: 1.3rem;
   margin-left: 0.4rem;
   padding: 0;
   vertical-align: middle;

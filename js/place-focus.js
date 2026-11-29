@@ -1,5 +1,3 @@
-// Restore only focus that belonged to the updating surface. Background responses
-// must never move a reader who has continued elsewhere.
 export function preservePlaceFocus(root) {
   const active = document.activeElement;
   if (!root?.contains(active)) return () => {};
@@ -7,7 +5,6 @@ export function preservePlaceFocus(root) {
   const record = active.closest('[data-place-work]')?.dataset.placeWork;
   return () => {
     if (active.isConnected && !active.disabled) return;
-    // An event handler may already have deliberately restored focus.
     if (
       document.activeElement !== document.body &&
       document.activeElement !== active &&

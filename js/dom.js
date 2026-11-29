@@ -30,12 +30,6 @@ const ORCID_ICONS = {
   authenticated: 'assets/orcid/orcid-id.svg',
   unauthenticated: 'assets/orcid/orcid-id-unauthenticated.svg',
 };
-// A person's name followed by ORCID's iD icon, linked to their ORCID record. An iD that was not
-// collected through ORCID's sign-in takes ORCID's unauthenticated (ring) icon. ORCID also suggests
-// an "(unauthenticated)" suffix, which Medjat leaves out because it confused readers; the
-// difference is spoken in the link's accessible name instead. The icons are 24px, or 16px where
-// space is tight. The icon is bound to the last word of the name so a narrow line cannot strand
-// it. Returns the plain name when there is no iD.
 export function nameWithOrcid(person, { compact = false } = {}) {
   if (!person.orcid) return person.name;
   const authenticated = person.orcidAuthenticated === true;
@@ -64,7 +58,6 @@ export function nameWithOrcid(person, { compact = false } = {}) {
     ),
   ];
 }
-// A link-styled button that opens Search help, e.g. topic "limits:totals" for a section of the Limitations tab.
 export function helpLink(topic) {
   return el(
     'button',

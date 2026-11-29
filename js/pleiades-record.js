@@ -12,8 +12,6 @@ export function dateRange({ start, end }) {
   return start === end ? yearLabel(start) : `${yearLabel(start)} to ${yearLabel(end)}`;
 }
 
-// Pleiades is a trusted source, but the record is read from the network, so every field is
-// checked before it reaches the page.
 export function summarizePleiades(raw) {
   const list = (value) => (Array.isArray(value) ? value : []);
   const starts = list(raw?.locations).map((location) => year(location?.start));

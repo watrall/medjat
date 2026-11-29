@@ -47,7 +47,6 @@ test('an ORCID iD counts as authenticated only when Crossref says so', () => {
     authors({ family: 'A', ORCID: id, 'authenticated-orcid': true }).orcidAuthenticated,
     true,
   );
-  // No valid iD, nothing to authenticate.
   assert.equal(
     authors({ family: 'A', ORCID: 'nope', 'authenticated-orcid': true }).orcidAuthenticated,
     false,

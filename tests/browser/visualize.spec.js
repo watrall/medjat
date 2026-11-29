@@ -341,7 +341,6 @@ test('the one bright metadata bar is always the one under the pointer, however y
     box.x + left + pitch * (column + 0.5),
     box.y + 6 + 40 + 62 * (row + 0.4),
   ];
-  // Which cells hold a faded bar, read from where the faded shapes actually are on screen.
   const fadedCells = () =>
     canvas.evaluate(
       (node, grid) => {
@@ -380,14 +379,12 @@ test('the one bright metadata bar is always the one under the pointer, however y
     const faded = await fadedCells();
     expect(faded, `cell ${column},${row}`).toHaveLength(7 * rows - 1);
     expect(faded).not.toContain(row * 7 + column);
-    // Slide into the gap beside the bar: everything goes back to normal at once.
     await page.mouse.move(box.x + left + pitch * (column + 1), centre(column, row)[1], {
       steps: 4,
     });
     await expect
       .poll(async () => (await fadedCells()).length, `gap beside ${column},${row}`)
       .toBe(0);
-    // And the gap between this bar and the next row.
     await page.mouse.move(...centre(column, row), { steps: 4 });
     await page.mouse.move(centre(column, row)[0], centre(column, row)[1] + 30, { steps: 4 });
     await expect

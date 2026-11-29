@@ -1,6 +1,5 @@
 import { BREAKPOINTS } from './breakpoints.js';
 
-// Keep search available without moving the page or interrupting keyboard input.
 export function createSearchHandoff() {
   const header = document.querySelector('.masthead');
   const nav = document.querySelector('.main-nav');
@@ -30,7 +29,6 @@ export function createSearchHandoff() {
     document.documentElement.style.setProperty('--masthead-height', `${headerHeight}px`);
   }
   function measure() {
-    // On phones only the navigation bar stays pinned; the logo bar scrolls away.
     const height = (phone.matches ? nav : header).getBoundingClientRect().height;
     headerHeight = height;
     if (matchMedia('(max-width: 999px)').matches) {
@@ -47,7 +45,6 @@ export function createSearchHandoff() {
       );
     }
     observer?.disconnect();
-    // Extend below the fold so fast scroll jumps still cross an intersection boundary.
     observer = new IntersectionObserver(update, {
       rootMargin: `-${height}px 0px ${document.documentElement.scrollHeight}px 0px`,
       threshold: [0, 1],
@@ -69,7 +66,6 @@ export function createSearchHandoff() {
   return {
     setView(next) {
       view = next;
-      // Visibility styles change with the active workspace before the next paint.
       requestAnimationFrame(update);
     },
     searchInput() {

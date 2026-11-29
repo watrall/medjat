@@ -9,7 +9,6 @@ const pleiades = {
   connections: [{}],
   creators: [{ name: 'M. Drew Bear' }, { name: 'R. Talbert' }],
 };
-// Keeps place tests off the network: no map tiles, and a fixed Pleiades record for any place.
 export async function stubPlaceServices(page) {
   await page.route('https://tile.openstreetmap.org/**', (route) => route.abort());
   await page.route('https://pleiades.stoa.org/**', (route) => route.fulfill({ json: pleiades }));
@@ -17,15 +16,10 @@ export async function stubPlaceServices(page) {
 export async function choosePlace(page, id) {
   await page.locator(`[data-place-id="${id}"]`).first().click();
 }
-// Keeps citation lookups off the network: OpenCitations knows of no citations.
 export async function stubCitations(page) {
   await page.route('https://api.opencitations.net/**', (route) => route.fulfill({ json: [] }));
 }
 
-// Serves every request a record's suggestions make, from real captured answers (see
-// tests/explore-fixtures.js), and records what was asked. `failing` and `delay` are objects the
-// test may change while the page runs: `failing` is a list of thread ids whose requests get an
-// error, `delay` maps a thread id to milliseconds.
 export async function stubExplore(
   page,
   {

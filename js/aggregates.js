@@ -1,4 +1,3 @@
-// @ts-check
 import { buildSearchURL, getWork, request } from './crossref.js';
 import { FACET_TYPE_IDS, normalizeDOI, normalizeWork, TYPES } from './data.js';
 
@@ -7,13 +6,6 @@ export const LARGE_WINDOW_SIZE = 1000;
 const TTL = 15 * 60 * 1000;
 const cache = new Map();
 
-/**
- * One request reads the first page of the relevance ranking. Crossref keyword
- * totals count every record matching any word, so they cannot describe a
- * discipline; the ranked window is the population the charts report.
- * @param {import('./types.js').Query} query
- * @param {number} [size]
- */
 export function windowURL(query, size = WINDOW_SIZE) {
   const url = new URL(buildSearchURL({ ...query, sort: 'relevance' }));
   for (const key of ['cursor', 'offset']) url.searchParams.delete(key);
@@ -21,40 +13,26 @@ export function windowURL(query, size = WINDOW_SIZE) {
   return url.toString();
 }
 
-/**
- * @param {import('./types.js').Query} query
- * @param {number} [size]
- */
 export function aggregateKey(query, size = WINDOW_SIZE) {
   return windowURL(query, size);
 }
 
-/**
- * @param {Map<string, number>} counts
- * @param {number} [limit]
- * @returns {[string, number][]}
- */
 function ranked(counts, limit = Infinity) {
   return [...counts].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)).slice(0, limit);
 }
 
-/**
- * @param {unknown[]} items
- */
 export function summarizeItems(items) {
   const seen = new Set();
   const works = [];
   for (const raw of items) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
-    const record = /** @type {{ DOI?: unknown }} */ (raw);
+    const record = raw;
     const doi = typeof record.DOI === 'string' ? record.DOI : '';
     if (!doi || seen.has(doi)) continue;
     seen.add(doi);
     try {
       works.push(normalizeWork(record));
-    } catch {
-      // A malformed record is not a reason to lose the rest of the window.
-    }
+    } catch {}
   }
   const types = new Map(),
     venues = new Map(),
@@ -88,10 +66,6 @@ export function summarizeItems(items) {
   };
 }
 
-/**
- * @param {[string, number][]} rows
- * @returns {[string, number][]}
- */
 export function decadeRows(rows) {
   const bins = new Map();
   for (const [year, count] of rows) {
@@ -102,10 +76,6 @@ export function decadeRows(rows) {
   return [...bins].sort(([a], [b]) => Number(a) - Number(b));
 }
 
-/**
- * @param {import('./types.js').Query} query
- * @param {{signal?: AbortSignal, fresh?: boolean, size?: number, fetcher?: typeof fetch, onPart?: (result: any) => void}} [options]
- */
 export async function aggregateSearch(
   query,
   { signal, fresh = false, size = WINDOW_SIZE, fetcher, onPart = () => {} } = {},
@@ -133,7 +103,6 @@ export async function aggregateSearch(
   return result;
 }
 
-/** @param {string} label */
 export function typeID(label) {
   return (
     [...TYPES].find(([, value]) => value.toLowerCase() === label.toLowerCase())?.[0] ||

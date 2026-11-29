@@ -1,10 +1,7 @@
-// DataCite is the registry for datasets, software and images. Medjat asks it two narrow questions
-// about a publication or its authors and shows each answer as a link out. It never searches
-// DataCite, opens a DataCite record, or saves one.
 import { normalizeDOI, orcidURL, plainText } from './data.js';
 import { request } from './crossref.js';
 
-export const DATACITE_API = 'https://api.datacite.org';
+const DATACITE_API = 'https://api.datacite.org';
 
 const RELATION_LABELS = new Map([
   ['IsSupplementTo', 'Supplements this work'],
@@ -15,7 +12,6 @@ const RELATION_LABELS = new Map([
 ]);
 export const relationLabel = (relationType) => RELATION_LABELS.get(relationType) || 'Linked data';
 
-// Papers and preprints also live in DataCite (a Zenodo copy of an article, say). They are not data.
 const PUBLICATION_TYPES = new Set([
   'JournalArticle',
   'Preprint',
@@ -30,7 +26,6 @@ const PUBLICATION_TYPES = new Set([
   'Report',
 ]);
 
-// DataCite's type names, in words a reader would use.
 const TYPE_WORDS = new Map([
   ['Audiovisual', 'Audio or video'],
   ['PhysicalObject', 'Physical object'],
@@ -40,8 +35,6 @@ const TYPE_WORDS = new Map([
 ]);
 const typeWords = (type) => TYPE_WORDS.get(type) || type.replace(/([a-z])([A-Z])/g, '$1 $2');
 
-// DataCite queries are Elasticsearch syntax: a quote or backslash inside a quoted term must be
-// escaped, or the answer is HTTP 400.
 const quoted = (text) => `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
 
 async function ask(query, options) {
@@ -73,8 +66,6 @@ function summarize(record, relationTo) {
   const publisher = attributes.publisher;
   const titles = Array.isArray(attributes.titles) ? attributes.titles : [];
   const year = attributes.publicationYear;
-  // Only a relation that says the record belongs with the work counts; a record that merely cites
-  // the work or is a copy of it does not.
   const related = (
     Array.isArray(attributes.relatedIdentifiers) ? attributes.relatedIdentifiers : []
   ).find(
@@ -102,8 +93,6 @@ function summarize(record, relationTo) {
   };
 }
 
-// One dataset registered as several versions has the same title and first creator. A record with
-// no title or no creator is never merged with another.
 const newestFirst = (a, b) =>
   b.updated.localeCompare(a.updated) || b.registered.localeCompare(a.registered);
 function collapseVersions(summaries) {
@@ -117,18 +106,20 @@ function collapseVersions(summaries) {
   }
   return [...groups.values()].map((group) => {
     const ordered = [...group].sort(newestFirst);
-    const { updated, registered, ...newest } = ordered[0];
-    void updated;
-    void registered;
-    return { ...newest, versions: ordered.map((entry) => entry.doi) };
+    const { doi, title, creators, year, publisher, type, relationType } = ordered[0];
+    return {
+      doi,
+      title,
+      creators,
+      year,
+      publisher,
+      type,
+      relationType,
+      versions: ordered.map((entry) => entry.doi),
+    };
   });
 }
 
-/**
- * Datasets whose own record says they belong with this publication.
- * @param {string} doi
- * @param {{ form?: 'bare' | 'url', signal?: AbortSignal, fetcher?: typeof fetch, fresh?: boolean }} [options]
- */
 export async function getLinkedDatasets(doi, { form = 'bare', ...options } = {}) {
   const target = typeof doi === 'string' ? normalizeDOI(doi) : '';
   if (!target) return [];
@@ -141,11 +132,6 @@ export async function getLinkedDatasets(doi, { form = 'bare', ...options } = {})
   );
 }
 
-/**
- * Datasets that name this ORCID iD as a creator.
- * @param {string} orcid an orcid.org URL
- * @param {{ signal?: AbortSignal, fetcher?: typeof fetch, fresh?: boolean }} [options]
- */
 export async function getAuthorDatasets(orcid, options = {}) {
   const url =
     typeof orcid === 'string' && /^https?:\/\/orcid\.org\//i.test(orcid) ? orcidURL(orcid) : '';

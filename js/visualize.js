@@ -268,8 +268,6 @@ export function createVisualize(root, { onRefine, onOpenRecord, onExplore }) {
           chart.setOption(spec.option(width, !reduced()));
           canvas.removeAttribute('aria-busy');
           spec.bind?.(chart, canvas);
-          // A finger has no hover to leave, so lifting it dismisses the tooltip: at once after a
-          // press and hold, and after a moment to read it following a quick tap.
           let pressedAt = 0,
             dismiss = 0;
           canvas.addEventListener('pointerdown', (event) => {
@@ -365,7 +363,6 @@ export function createVisualize(root, { onRefine, onOpenRecord, onExplore }) {
     );
   }
 
-  // What Crossref was asked and which filters narrowed it, with the values set in heavier type.
   function scopeNote(query) {
     const added = addedSearchTerms(query);
     const terms = isFieldSearch(query.field)
@@ -449,8 +446,6 @@ export function createVisualize(root, { onRefine, onOpenRecord, onExplore }) {
     );
   }
 
-  // `previousSize` is set only when the size switch asked for this, so the header and controls stay
-  // on screen while the larger window loads.
   async function show(query, fresh = false, previousSize) {
     if (!query.q) {
       renderedQuery = null;

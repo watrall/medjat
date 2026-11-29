@@ -1,5 +1,3 @@
-// The fields the search box can look in. `param` is the Crossref query parameter; DOI is an exact
-// lookup, so it has none. The default entry (empty id) searches all bibliographic metadata.
 export const SEARCH_FIELDS = [
   {
     id: '',
@@ -70,7 +68,6 @@ export const searchField = (id) =>
   SEARCH_FIELDS.find((field) => field.id === id) ?? SEARCH_FIELDS[0];
 export const isSearchFieldId = (id) =>
   Boolean(id) && SEARCH_FIELDS.some((field) => field.id === id);
-// A named field with its own Crossref parameter: everything except All metadata and DOI.
 export const isFieldSearch = (id) => {
   const field = searchField(id);
   return field.id !== '' && field.param !== '';

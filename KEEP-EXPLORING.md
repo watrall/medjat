@@ -4,7 +4,7 @@ This guide explains one feature of Medjat, **Keep exploring**. It is written for
 
 ## What it is
 
-When you open a publication in Medjat, a short strip under its buttons suggests a few other sources that sit close to it. A fuller list is one click away. Each suggestion says **why** it is there, in a sentence, such as "Another chapter in *Securing Eternity*" or "Cites 4 of the same sources".
+When you open a publication in Medjat, its **Suggestions** tab lists other sources that sit close to it. Each suggestion says **why** it is there, in a sentence, such as "Another chapter in *Securing Eternity*" or "Cites 4 of the same sources".
 
 Think of the shelf in a library. You pulled one book down, and the books beside it are worth a glance even though you did not look for them. Medjat tries to give you the shelf neighbours, and a few other kinds of neighbour, for any record you open.
 
@@ -12,19 +12,19 @@ Medjat does not rate or recommend. It never says a suggestion is good. It says o
 
 ## What you see
 
-**The strip.** Under the buttons at the top of a publication (Save, Open publication) there is a box headed **Keep exploring**, with the line "Because you're reading “…”". It shows up to three suggestions. Each card shows the title, who wrote it, when, and where, and then **one line giving the reason**. At the bottom of the box is **See all N suggestions**.
+**One tab, one job.** A publication's panel has four tabs. Overview describes the record, Connections lists what it cites and what cites it, Cite gives a formatted citation, and **Suggestions** is the only place where Medjat suggests what to read next. Nothing from this feature appears on the other tabs.
 
-**While Medjat is still looking**, you can see that it is working. A small spinning circle appears with a line saying what is being checked, for example "Checking other chapters in the book and titles that share terms…". Suggestions are added to the strip as they arrive, and the line shrinks as each kind finishes and disappears when all have. If an answer comes back within about half a second, the box does not flash up empty first. The Suggestions tab shows the same line, and its count badge shows the spinning circle until everything has answered. For people using a screen reader, one message says Medjat is looking and one later says how many suggestions it found, so nothing is read out repeatedly.
+**While Medjat is still looking**, you can see that it is working. The Suggestions tab shows a small spinning circle with a line saying what is being checked, for example "Checking other chapters in the book and similar titles…". Suggestions are added as they arrive, and the line shrinks as each kind finishes and disappears when all have. The tab's count badge shows the spinning circle until everything has answered. For people using a screen reader, one message says Medjat is looking and one later says how many suggestions it found, so nothing is read out repeatedly.
 
-The strip stays in place on every tab of the record (Overview, Connections, Suggestions, Cite), so you never have to look for it. If Medjat has nothing to suggest, the strip does not appear at all. You will not see an empty box.
+**The Suggestions tab.** It sits after Connections and before Cite. (It is not the same thing as the **Explore** button at the very top of the page, which is Medjat's main search.) It carries a small count badge, like the one on Connections: a tiny spinning circle while Medjat is still looking, the count of suggestions when it has finished, a "+" after the number if some kinds of suggestion could not be loaded, and "?" if the search was stopped.
 
-**The Suggestions tab.** Records have tabs. A fourth tab, **Suggestions**, sits after Connections and before Cite. (It is not the same thing as the **Explore** button at the very top of the page, which is Medjat's main search.) It carries a small count badge, like the one on Connections: a tiny spinning circle while Medjat is still looking, the count of suggestions when it has finished, a "+" after the number if some kinds of suggestion could not be loaded, and "?" if the search was stopped.
-
-The tab lists everything, in sections. Each section has a heading that says what kind of closeness it shows, with a count, for example "Another chapter in *Serving the Gods* (18)". Four cards show at first; **Show N more** reveals the rest. A kind of suggestion that found nothing does not appear.
+The tab lists everything, in sections. Each section has a heading that says what kind of closeness it shows, with a red number badge giving how many suggestions are in it, for example "Another chapter in *Serving the Gods*" with a badge reading 18. The badges add up to the number on the tab, because a work found for several reasons is counted once. Four cards show at first; **Show N more** reveals the rest. A kind of suggestion that found nothing does not appear.
 
 Under each card in this tab there is a **Why?** line you can open. It shows the evidence: which earlier works two publications both cite, whether an author was matched by ORCID iD (a personal ID number some researchers register, explained below) or by name, and so on. Publications also have a **Save** button, which saves the full record to your collection, exactly as if you had saved it from its own page.
 
-At the bottom, **Look further out** reveals a last group of looser matches. They stay hidden until you ask, unless they are all Medjat has found, in which case they are shown. They are never on the strip.
+The last section, **Similar titles**, holds the loosest matches: works whose titles share distinctive words with the record. It is shown like any other section.
+
+For a chapter, the other chapters of its book are listed here too, so the Overview tab only offers **View the book**.
 
 **What a click does.**
 - A publication opens inside Medjat, in the same panel, and the **Back to previous publication** button always returns you to where you were. You can follow a chain of suggestions and retrace it.
@@ -32,7 +32,7 @@ At the bottom, **Look further out** reveals a last group of looser matches. They
 
 ## Where the information comes from
 
-Medjat has no database of its own. Every suggestion comes from a free public service, and every one of them depends on what depositors and publishers chose to record.
+Medjat has no database of its own. Every suggestion comes from a free public service, and every one of them depends on what publishers and the people who published the data chose to record.
 
 - **Crossref** is the registry of scholarly publications: journal articles, books, book chapters. When a publisher releases something, it registers the item with Crossref, with details such as the title, the authors, the journal or book, and the list of works it cites. Medjat is built on Crossref, and that has not changed.
 - **OpenCitations** records which publications cite which. Crossref can say *how many* works cite a publication but not *which ones*; OpenCitations can.
@@ -46,7 +46,7 @@ There are eight kinds. For each, here is what it means, how Medjat finds it, and
 
 ### The closest: things that sit right next to the record
 
-**Datasets linked by their depositors.** The person who deposits a dataset can record that it belongs with a particular publication, for example "this dataset supplements that chapter". Medjat asks DataCite which records name the publication you are reading. A card reads, for instance, "Dataset linked by its depositor: Supplements this work". Only three kinds of link count: the dataset **supplements** the publication, is **cited by** it, or is **documented in** it. A paper that merely cites your publication, or a second copy of the same article, is not shown, and neither are papers, reports or preprints (early versions of papers posted before publication). Some depositors file a paper as if it were data; Medjat leaves out the records filed as papers, reports and similar text.
+**Datasets linked to this article** (or **book**, or **chapter**, depending on what you are reading). Whoever published a dataset can record that it belongs with a particular publication, for example "this dataset supplements that chapter". Medjat asks DataCite which records name the publication you are reading. A card reads, for instance, "Dataset: Supplements this work". Only three kinds of link count: the dataset **supplements** the publication, is **cited by** it, or is **documented in** it. A paper that merely cites your publication, or a second copy of the same article, is not shown, and neither are papers, reports or preprints (early versions of papers posted before publication). Some people file a paper as if it were data; Medjat leaves out the records filed as papers, reports and similar text.
 *When it is quiet:* almost always. In a test on 399 ancient-Egypt journal articles, only 1 had any DataCite record naming it, and that one was not about Egypt. Treat a hit here as a happy accident.
 
 **Another chapter in the same book.** If you are reading a chapter in an edited volume, Medjat lists the book's other chapters. They need not share your topic: this is the contents page of the book, not a topic search. Pages that are not chapters (front matter, contents, acknowledgements, maps, indexes, bibliographies) are left out.
@@ -59,13 +59,13 @@ There are eight kinds. For each, here is what it means, how Medjat finds it, and
 
 ### Same people: other work by the same hands
 
-**Also by the same author or editor.** Medjat looks at up to three authors and two editors of the record and lists other publications under their names.
+**By the same author or editor.** Medjat looks at up to three authors and two editors of the record and lists other publications under their names.
 *Two ways of matching, and the card says which:*
 1. **By ORCID iD.** An **ORCID iD** is a personal ID number researchers can register so that their work is attributed to the right person, even if two people share a name. When an author has one on the record, Medjat finds other publications under the same iD. The card says "Also by *Name*". This is reliable.
-2. **By name only.** When there is no iD, Medjat searches the name and keeps works whose author has the same family name and the same first initial. The card says "Also by *Name*, matched by name only", and the **Why?** line adds "May include other people with this name." This is a guess, because two scholars can share a name. These guesses stay in the Suggestions tab and **never appear on the strip**.
+2. **By name only.** When there is no iD, Medjat searches the name and keeps works whose author has the same family name and the same first initial. The card says "Also by *Name*, matched by name only", and the **Why?** line adds "May include other people with this name." This is a guess, because two scholars can share a name. These matches are labelled so you can judge them.
 *When most matches are by name:* only about one article in ten had an author with an ORCID iD in the test, so most matches are by name. A name is searched only if the record gives both a first and a family name.
 
-**Datasets (or other material) by the same author.** For authors who have an ORCID iD, Medjat asks DataCite for datasets, software, images and similar material deposited under that iD. The card says, for example, "Dataset by *Name* (same ORCID iD)". Name matching is never used here, because it is too unreliable for data. Papers and preprints the author also deposited are left out.
+**Datasets created by the same author.** For authors who have an ORCID iD, Medjat asks DataCite for datasets, software, images and similar material deposited under that iD. The card says, for example, "Dataset by *Name* (same ORCID iD)". Name matching is never used here, because it is too unreliable for data. Papers and preprints the author also deposited are left out.
 *When it is quiet:* nearly always: about 1 article in 70 in the test.
 
 ### Same ground: works built on the same foundations
@@ -81,15 +81,13 @@ These two kinds use what is sometimes called the **citation graph**. Imagine dra
 
 ### Further out: looser matches
 
-**Titles that share terms.** Medjat takes the most distinctive words of the record's title (ignoring very general words such as "context" or "analysis", and the words "ancient" and "Egypt", which the search adds anyway) and asks Crossref for other publications whose titles share at least two of them (one, if the title has only one such word). The card says "Titles share terms: *a*, *b*". It is the loosest suggestion, so it never appears on the strip, and it is hidden behind **Look further out** unless it is all there is. Results are chosen to spread across different decades.
+**Similar titles.** Medjat takes the most distinctive words of the record's title (ignoring very general words such as "context" or "analysis", and the words "ancient" and "Egypt", which the search adds anyway) and asks Crossref for other publications whose titles share at least two of them (one, if the title has only one such word). The card says "Titles share terms: *a*, *b*". It is the loosest suggestion and comes last. Results are chosen to spread across different decades.
 
 ## How Medjat decides what to show
 
 1. **It removes what you already have.** The record itself, the works it cites, and its deposited related records are left out, because you can already see them. Works you have saved still appear, marked "Saved to collection".
-2. **It merges duplicates.** If the same work turns up for two reasons (say, it is in the same book and also by the same author), it appears once, under the closer reason, and the other reasons are listed under **Why?**. A work found for several reasons is often the strongest lead, and goes first on the strip.
-3. **The strip aims for variety.** It shows different kinds of suggestion where it can, never two works by the same first author in the same journal or book, and it never shows a name-only author match.
-4. **The strip does not shuffle.** Once a card is on the strip, later answers do not push it out or move it, so the card you were about to click stays put as slower answers arrive. Later answers only fill empty places.
-5. **There are no scores.** You will never see "87% match". You see the reason in words.
+2. **It merges duplicates.** If the same work turns up for two reasons (say, it is in the same book and also by the same author), it appears once, under the closer reason, and the other reasons are listed under **Why?**. A work found for several reasons is often the strongest lead.
+3. **There are no scores.** You will never see "87% match". You see the reason in words.
 
 ## When something goes wrong
 
@@ -111,10 +109,10 @@ Before building this, I measured coverage on 399 ancient-Egypt journal articles 
 |---|---|
 | Another chapter in the same book (for chapters) | Almost always: all 158 chapters tested |
 | Same journal volume (for articles) | Most of the time: 68 of the 74 articles tested |
-| Also by the same person, matched by ORCID iD | About 9% of articles |
-| Datasets or other material by the same author | About 1 article in 70 |
+| By the same person, matched by ORCID iD | About 9% of articles |
+| Datasets created by the same author | About 1 article in 70 |
 | Built on the same sources | About 1 article in 6 gets any (only that many list their sources with DOIs) |
-| Datasets linked by their depositors | About 1 article in 300, and that one was not about Egypt |
+| Datasets linked to the article | About 1 article in 300, and that one was not about Egypt |
 
 What that means for you:
 
@@ -122,7 +120,7 @@ What that means for you:
 - **A quiet record is not a verdict.** It usually means the publisher did not record the details these links need. It does not mean the work is isolated, or that no related data exists.
 - **A suggestion is a lead, not a judgment.** Medjat does not know whether a suggestion is any good, only how it is close.
 - **Some neighbours will be off topic, and that is intended.** Another chapter in an edited volume, or another article in the same issue, may be about something else. That is how shelves work. The reason line tells you exactly why you are seeing it.
-- **Name-only matches can be the wrong person.** They are labelled, and kept off the strip.
+- **Name-only matches can be the wrong person.** They are labelled as such.
 - **Datasets and other material are links out.** Medjat does not search for datasets, cannot find one you do not already have a connection to, and does not save, cite or export them.
 
 Some things have not been judged yet. I have not measured how well the "cited together" and "titles share terms" suggestions fit a record's topic.
@@ -139,19 +137,20 @@ Some things have not been judged yet. I have not measured how well the "cited to
 
 You open the chapter **"Egyptian priests: cultic agents, managers or civic servants"**, in the volume *Serving the Gods. Artists, Craftsmen, Ritual Specialists in the Ancient World*. (This is a real record, and what follows is what Medjat found when it was checked; real data changes over time, so what you see later may differ.)
 
-The strip shows three suggestions, each with its reason:
+The Suggestions tab opens with these sections:
 
-- A dataset, **"Numbers of Papyri and ostraca with the word μητρόπολις or μητροπόλιτης from the ancient Egypt"** (Wojciechowska, Agnieszka, 2026, Uniwersytet Wrocławski): "Dataset linked by its depositor: Supplements this work". Opens on the repository's site. Nothing in the chapter's own record points to this dataset: the dataset's depositor recorded the link on the dataset's side, which is how Medjat found it.
-- **Another chapter in the same book**: "Another chapter in *Serving the Gods. Artists, Craftsmen, Ritual Specialists in the Ancient World*". The Suggestions tab lists 18 of these.
-- **A second chapter of the same book**, with the same reason line.
+- **Datasets linked to this chapter**: a dataset, **"Numbers of Papyri and ostraca with the word μητρόπολις or μητροπόλιτης from the ancient Egypt"** (Wojciechowska, Agnieszka, 2026, Uniwersytet Wrocławski), with the reason "Dataset: Supplements this work". It opens on the repository's site. Nothing in the chapter's own record points to this dataset: whoever published the dataset recorded the link on the dataset's side, which is how Medjat found it.
+- **Another chapter in *Serving the Gods. Artists, Craftsmen, Ritual Specialists in the Ancient World***: the other chapters of the same book, 18 in this check, with the badge 18.
+- **By the same author or editor**: the chapter's author has no ORCID iD on the record, so this lists works by people called Agnieszka Wojciechowska, each marked "matched by name only". Some of them may be a different person with the same name.
+- **Similar titles**: works whose titles share terms with the chapter's, for example "Titles share terms: servants, priests" for an article on the servants of Khonsu in Thebes.
 
-Behind **Look further out**, the Suggestions tab also offers works whose titles share terms with the chapter's, for example "Titles share terms: servants, priests" for an article on the servants of Khonsu in Thebes. The chapter's author has no ORCID iD on the record, so the Suggestions tab's section "Also by the same author or editor" lists works by people called Agnieszka Wojciechowska, each marked "matched by name only". Some of them may be a different person with the same name, which is why they are kept off the strip. The chapter lists no references and has not been cited, so the "same sources" and "cited together" kinds have nothing to work with and do not appear.
+The chapter lists no references and has not been cited, so the "same sources" and "cited together" kinds have nothing to work with and do not appear.
 
-For a second record, the chapter **"The Purpose and Context of the Egyptian Tomb and the Need for It to Be Secure"** (in *Securing Eternity*), the strip is all other chapters of the same book, because that record has no ORCID iD, no references with DOIs, and no journal. A sparse record gets fewer kinds of suggestion, and Medjat says nothing about the ones it could not make.
+For a second record, the chapter **"The Purpose and Context of the Egyptian Tomb and the Need for It to Be Secure"** (in *Securing Eternity*), the tab is mostly other chapters of the same book, because that record has no ORCID iD, no references with DOIs, and no journal. A sparse record gets fewer kinds of suggestion, and Medjat says nothing about the ones it could not make.
 
 ## Turning suggestions off
 
-There is no on-screen setting, but suggestions can be switched off for a browser by someone comfortable with its developer tools (the built-in panel most browsers offer for inspecting a web page; the change takes effect when the page is reloaded): in the browser's stored data for Medjat (its "local storage", a small notebook the browser keeps for each website), add an entry named `medjat-suggestions` with the value `off`. With it off, there is no strip and no Suggestions tab, and Medjat asks for no suggestions.
+There is no on-screen setting, but suggestions can be switched off for a browser by someone comfortable with its developer tools (the built-in panel most browsers offer for inspecting a web page; the change takes effect when the page is reloaded): in the browser's stored data for Medjat (its "local storage", a small notebook the browser keeps for each website), add an entry named `medjat-suggestions` with the value `off`. With it off, there is no Suggestions tab, the Overview tab lists a chapter's other chapters itself, and Medjat asks for no suggestions.
 
 ## Privacy
 
@@ -171,6 +170,5 @@ To make suggestions for a record you have opened, Medjat sends that record's DOI
 - **ISBN:** the number that identifies a book. Chapters of the same book share it.
 - **ISSN:** the number that identifies a journal.
 - **Dataset:** a collection of research data, such as excavation measurements, a catalogue of papyri, or 3D scans.
-- **Deposit:** to register a publication or dataset, with its details, with Crossref or DataCite. A depositor is whoever does this.
 - **Back-up way:** a second method of finding the same thing, tried when the first fails or finds nothing.
 - **Kind of suggestion:** one of the eight ways a record can be close to another, such as "same book" or "also by this author".

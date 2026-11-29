@@ -13,8 +13,6 @@ const CC = {
   CC0: 'https://creativecommons.org/publicdomain/zero/1.0/',
 };
 
-// The title is the exact search a tile runs, so each one was tried against Crossref first.
-// Groups are never shown; they only keep one visit from drawing six tiles of the same kind.
 export const LANDING_TILES = [
   {
     id: 'hierakonpolis',
@@ -233,7 +231,6 @@ function shuffle(list, random) {
   return copy;
 }
 
-// One tile from each group first, so a visit spans kinds of scholarship, then any that remain.
 export function pickTiles(pool, { random = Math.random, count = TILES_PER_VISIT } = {}) {
   const groups = new Map();
   for (const tile of shuffle(pool, random)) {
@@ -298,7 +295,6 @@ export function renderLandingTiles(list, credits, tiles) {
       ),
     ),
   );
-  // One running line, each credit separated from the next by a semicolon.
   credits.replaceChildren(
     ...tiles.flatMap(({ credit }, index) => [
       index ? '; ' : '',

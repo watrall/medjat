@@ -1,12 +1,11 @@
 import { openAccess } from './data.js';
 
-export const GROUP_LIMIT = 3;
+const GROUP_LIMIT = 3;
 const OTHER = 'Other types';
 const dated = (work) => Number.isInteger(work.year) && work.year > 1000 && work.year < 2100;
 const pct = (part, whole) => (whole ? Math.round((100 * part) / whole) : 0);
 const shorten = (text, max) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 
-// The three most common types get a colour of their own, everything else shares one.
 export function typeGroups(works) {
   const counts = new Map();
   for (const work of works) {
@@ -22,7 +21,6 @@ export function typeGroups(works) {
   return { groups, of: (work) => (known.has(work.typeLabel) ? work.typeLabel : OTHER) };
 }
 
-// Records no one has cited sit in a band below the axis, packed so no two dots overlap.
 const SPREAD = 0.12;
 const LARGE_WINDOW = 400;
 export function constellation(works, { width, height, radius = 5.4, pack = true }) {
@@ -60,8 +58,6 @@ export function constellation(works, { width, height, radius = 5.4, pack = true 
       const base = cited > 0 ? Math.log10(cited) + 0.45 : -0.62;
       let px = origin;
       let value = base;
-      // Cited records stay within a hair of their true height, so the count still reads off the
-      // axis. Uncited ones can move anywhere inside their band.
       for (const [across, down] of pack ? nudges : []) {
         const candidate = base + down / pxPerUnit;
         if (cited > 0 ? Math.abs(candidate - base) > SPREAD : candidate < floor || candidate > -0.1)
@@ -92,7 +88,6 @@ export function constellation(works, { width, height, radius = 5.4, pack = true 
   };
 }
 
-// One dot per record, stacked in its publication year, grouped by type inside each stack.
 export function yearStack(works, groupOf, order) {
   const records = works.filter(dated);
   if (!records.length) return { rows: [], total: 0 };
@@ -138,7 +133,6 @@ export function yearStack(works, groupOf, order) {
 const VENUE_MIN = 3;
 const PUBLISHERS = 5;
 
-// The five largest publishers, each split into the venues that carry its records.
 export function publisherTree(works) {
   const publishers = new Map();
   for (const work of works) {
@@ -192,7 +186,6 @@ const PERIODS = [
   ['2020s', 'in the 2020s', 2020, 2099],
 ];
 
-// How the mix of types changes from one period to the next, for periods that have records.
 export function typeMix(works, groupOf, order) {
   const records = works.filter(dated);
   const rows = PERIODS.map(([label, when, from, to]) => {
@@ -210,7 +203,6 @@ export function typeMix(works, groupOf, order) {
 const WAFFLE_COLUMNS = 25;
 const LARGE_WAFFLE_COLUMNS = 40;
 
-// One square per record, filled group by group so each type reads as a block.
 export function waffle(works, groupOf, order) {
   const sorted = [...works].sort(
     (a, b) =>
@@ -230,7 +222,6 @@ export function waffle(works, groupOf, order) {
   };
 }
 
-// Publication year against the year the DOI was registered: distance from the diagonal is the gap.
 export function registration(works) {
   const records = works.filter(
     (work) => dated(work) && work.year >= 1900 && Number.isInteger(work.registered),
@@ -279,7 +270,6 @@ export const FIELDS = [
 const FINGERPRINT_PUBLISHERS = 5;
 const FINGERPRINT_MIN = 3;
 
-// The share of records carrying each metadata field, for all records and the largest publishers.
 export function fingerprint(works) {
   const byPublisher = new Map();
   for (const work of works)

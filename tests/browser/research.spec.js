@@ -133,7 +133,6 @@ test('opening every Collection accordion on a phone never widens the page', asyn
       await accordion.locator('summary').first().click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   }
-  // The wide network scrolls inside its own box instead.
   const network = page.locator('.reference-network');
   expect(await network.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
 });

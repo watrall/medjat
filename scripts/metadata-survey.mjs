@@ -1,5 +1,3 @@
-// Samples what Crossref actually deposits for scholarship on ancient Egypt, topic by topic,
-// and writes the counts to docs/crossref-survey.json. Run it with: npm run survey
 import { mkdir, writeFile } from 'node:fs/promises';
 import { API, CONTACT } from '../js/crossref.js';
 

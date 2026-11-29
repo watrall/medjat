@@ -57,8 +57,6 @@ const collectionStore = createCollectionStore({ storage });
 const searchHistory = createSearchHistory({ storage });
 const saved = await collectionStore.ready;
 const resumedSession = readSession();
-// Nothing is applied on the idle landing page, but the first search should start with the research
-// context on, so its checkbox starts checked.
 function draftFor(query) {
   return query.q ? { ...query } : { ...query, context: true };
 }
@@ -221,9 +219,7 @@ async function loadFacets(query) {
     if (key !== state.facetsFor) return;
     state.facets = facets;
     renderFacets();
-  } catch {
-    // Counts are a convenience; the filters work without them.
-  }
+  } catch {}
 }
 function syncControls() {
   $('searchInput').setCustomValidity('');
@@ -369,8 +365,6 @@ function renderAppliedQuery() {
     query.field === 'doi' ||
     !$('activeQuery').childElementCount;
 }
-// Suggestions ("Keep exploring") are on unless the reader's browser has `medjat-suggestions` set to
-// `off`, a quiet switch with no screen for it that also lets them be stopped if a service misbehaves.
 const suggest =
   storage?.getItem('medjat-suggestions') === 'off'
     ? null
@@ -796,7 +790,6 @@ function setView(
   const works = visibleWorks();
   const work = works.find((work) => work.id === selected) || works[0];
   const reading = position?.inspector;
-  // References and inspected candidates may have no corresponding row.
   const restore = reading && (work?.id === selected || position.outsideList);
   state.selected = restore ? selected : work?.id || null;
   if (restore) {

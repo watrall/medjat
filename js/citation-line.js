@@ -3,11 +3,9 @@ import { el, nameWithOrcid } from './dom.js';
 
 const MAX_NAMES = 3;
 
-// What goes before the name at this position: nothing, ", ", or " and " before the last.
 export const nameSeparator = (index, count) =>
   index === 0 ? '' : index === count - 1 ? ' and ' : ', ';
 
-// The people a citation names, each with what goes before them, plus the "et al." that follows.
 function namedPeople(people) {
   const shown = people.length > MAX_NAMES ? people.slice(0, MAX_NAMES) : people;
   return {
@@ -30,7 +28,6 @@ function creators(work) {
       {
         role: 'authors',
         text: citationNames(work.authors),
-        // Lets a rendered citation put an ORCID iD badge after each name that has one.
         names: namedPeople(work.authors),
       },
     ];
@@ -59,7 +56,6 @@ function source(work) {
   ];
 }
 
-// Comma-separated groups, each a run of styled pieces, in the order a citation gives them.
 export function citationGroups(work, { doi = false } = {}) {
   const pages = work.pages.replace(/(\d)\s*-\s*(\d)/g, '$1–$2');
   return [
@@ -82,7 +78,6 @@ export function citationText(work, options) {
     .join(', ');
 }
 
-// A run is its text, except authors whose ORCID iD is deposited, who carry a badge after the name.
 function runContent(run, orcid) {
   if (!orcid || !run.names?.entries.some(({ person }) => person.orcid)) return run.text;
   return [
@@ -95,7 +90,6 @@ function runContent(run, orcid) {
   ];
 }
 
-// With orcid, authors whose ORCID iD is deposited carry ORCID's icon after their name.
 export function citationLine(work, { skip = [], orcid = false, ...options } = {}) {
   return citationGroups(work, options)
     .filter((group) => !skip.includes(group.key))

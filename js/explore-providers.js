@@ -1,6 +1,3 @@
-// The providers behind "Keep exploring". Each finds one kind of suggestion about the record the
-// reader has open, by an ordered chain of strategies (see explore-engine.js). Every request is
-// background priority and first asks the shared budget, so suggestions never crowd out a search.
 import { normalizeDOI, plainText } from './data.js';
 import {
   getBookChapters,
@@ -26,12 +23,6 @@ const requestOptions = (ctx) => ({
   priority: 'background',
 });
 
-/**
- * A work as a suggestion card needs it.
- * @param {any} work a normalized work
- * @param {{ thread: import('./explore-engine.js').ThreadId, reason: string, strength?: number, detail?: string[] }} fields
- * @returns {import('./explore-engine.js').Suggestion}
- */
 export function toSuggestion(work, { thread, reason, strength = 1, detail = [], weak = false }) {
   const people = work.authors.length ? work.authors : work.editors;
   return {
@@ -56,13 +47,11 @@ export function toSuggestion(work, { thread, reason, strength = 1, detail = [], 
   };
 }
 
-// The first page number, or null for article numbers such as "e101" and for missing pages.
 const startPage = (pages) => {
   const match = /^\s*(\d+)/.exec(String(pages || ''));
   return match ? Number(match[1]) : null;
 };
 const months = (work) => (work.year ? work.year * 12 + (work.month || 0) : null);
-// How far apart two works sit on the shelf: pages when both have them, otherwise dates.
 function distance(seed, work) {
   const here = startPage(seed.pages);
   const there = startPage(work.pages);
@@ -81,11 +70,10 @@ async function mapLimit(items, limit, work) {
   );
 }
 
-/** @type {import('./explore-engine.js').Provider} */
 export const sameVolume = {
   id: 'same-volume',
   group: 'closest',
-  label: (count, seed) => `Another chapter in ${seed.container || 'this book'} (${count})`,
+  label: (seed) => `Another chapter in ${seed.container || 'this book'}`,
   applies: (seed) => seed.type === 'book-chapter' && Boolean(seed.partOfID || seed.isbn.length),
   strategies: [
     {
@@ -99,7 +87,6 @@ export const sameVolume = {
     {
       id: 'isbn',
       async run(seed, ctx) {
-        // A book can carry its ISBN in several forms; one failing lookup must not hide the rest.
         const isbns = [...new Set(seed.isbn.map(cleanISBN).filter(Boolean))];
         let failures = 0;
         let lastError;
@@ -120,7 +107,6 @@ export const sameVolume = {
     },
   ],
 };
-// Pages of a book that are not chapters: a suggestion should lead to something to read.
 const BOOK_MATTER =
   /^(?:(?:front|back|end)\s*matters?\b.*|(?:general |author |subject |name )?index|(?:maps|figures|plates|tables|illustrations)|(?:table of )?contents|acknowledge?ments?|list of [a-z ]+|index|bibliography|preface|foreword|abbreviations|(?:notes on )?contributors|title page|half[- ]title|copyright|cover|dedication|series page)$/i;
 function chapters(seed, works) {
@@ -135,12 +121,10 @@ function chapters(seed, works) {
     );
 }
 
-/** @type {import('./explore-engine.js').Provider} */
 export const sameIssue = {
   id: 'same-issue',
   group: 'closest',
-  label: (count, seed) =>
-    `More from ${seed.container || 'this journal'}, volume ${seed.volume} (${count})`,
+  label: (seed) => `More from ${seed.container || 'this journal'}, volume ${seed.volume}`,
   applies: (seed) =>
     seed.type === 'journal-article' &&
     Boolean(seed.year && seed.volume && (seed.issn.length || seed.container)),
@@ -148,7 +132,6 @@ export const sameIssue = {
     {
       id: 'issn',
       async run(seed, ctx) {
-        // An ISSN comes from a depositor, so it must look like one before it goes into a filter.
         const issn = seed.issn.find((value) => /^\d{4}-?\d{3}[\dXx]$/.test(value));
         if (!issn || !ctx.take()) return [];
         const { works } = await getWorksByFilter(
@@ -171,7 +154,6 @@ export const sameIssue = {
             query: { 'query.container-title': seed.container },
           },
         );
-        // The query is fuzzy: it also returns other institutions' records.
         const same = (work) =>
           work.container.trim().toLowerCase() === seed.container.trim().toLowerCase();
         return neighbours(seed, works.filter(same));
@@ -185,8 +167,6 @@ function neighbours(seed, works) {
   const sameVolumeWorks = works.filter(
     (work) => work.doi !== seed.doi && work.volume === seed.volume,
   );
-  // Works whose pages can be compared with ours sit closer than works placed only by date, and a
-  // neighbouring issue always sits behind the issue itself.
   const rank = (work, reason, base) => {
     const comparable = startPage(seed.pages) !== null && startPage(work.pages) !== null;
     return toSuggestion(work, {
@@ -222,12 +202,11 @@ const peopleOf = (seed) =>
     ...seed.editors.slice(0, 2).map((person) => ({ person, role: 'editor' })),
   ].filter(({ person }) => person.orcid || (person.given && person.family));
 
-/** @type {import('./explore-engine.js').Provider} */
 export const samePeople = {
   id: 'same-people',
   group: 'people',
   mode: 'merge',
-  label: (count) => `Also by the same author or editor (${count})`,
+  label: () => 'By the same author or editor',
   applies: (seed) => peopleOf(seed).length > 0,
   strategies: [
     {
@@ -291,7 +270,6 @@ export const samePeople = {
     },
   ],
 };
-// Runs one lookup per person: one failing does not lose the others; all failing is a failure.
 async function settleAll(people, ctx, lookup) {
   const found = [];
   let failures = 0;
@@ -329,11 +307,10 @@ function referenceText(seed, doi) {
   );
 }
 
-/** @type {import('./explore-engine.js').Provider} */
 export const sameSources = {
   id: 'same-sources',
   group: 'ground',
-  label: (count) => `Built on the same sources (${count})`,
+  label: () => 'Built on the same sources',
   applies: (seed) => sourceDOIs(seed).length >= 3,
   strategies: [
     {
@@ -356,7 +333,6 @@ export const sameSources = {
           }
         });
         if (asked && failed.counts === asked) throw lastError;
-        // A source cited only by this record connects to nothing; a very famous one says nothing.
         const usable = refs.filter((doi) => counts.get(doi) >= 2 && counts.get(doi) <= MOST_CITED);
         const citedBy = new Map();
         let listsAsked = 0;
@@ -382,7 +358,6 @@ export const sameSources = {
           }))
           .sort((a, b) => b.score - a.score)
           .slice(0, TOP);
-        // Without the budget to fetch the records there is nothing a card could show.
         if (!scored.length || !ctx.take()) return [];
         const works = await getWorks(
           scored.map((entry) => entry.doi),
@@ -405,11 +380,10 @@ export const sameSources = {
   ],
 };
 
-/** @type {import('./explore-engine.js').Provider} */
 export const readTogether = {
   id: 'read-together',
   group: 'ground',
-  label: (count) => `Often cited together with this work (${count})`,
+  label: () => 'Often cited together with this work',
   applies: (seed) => typeof seed.citedBy === 'number' && seed.citedBy > 0,
   strategies: [
     {
@@ -452,7 +426,6 @@ export const readTogether = {
   ],
 };
 
-// Words that carry no topic, plus the ones the search already adds.
 const STOPWORDS = new Set(
   'about their there these those which where while would could should between during through within toward towards under after before other another around among because being study studies egypt egyptian egyptians ancient context purpose analysis perspective perspectives aspect aspects approach approaches overview introduction review'.split(
     ' ',
@@ -469,7 +442,6 @@ export function titleTerms(title) {
   return words.sort((a, b) => b.length - a.length).slice(0, 6);
 }
 const decade = (suggestion) => Math.floor((Number(suggestion.summary.year) || 0) / 10);
-// Prefers a spread of decades over ten works from the same few years.
 function spread(suggestions, limit = 10) {
   const picked = [];
   const seen = new Set();
@@ -482,11 +454,10 @@ function spread(suggestions, limit = 10) {
   return picked.slice(0, limit);
 }
 
-/** @type {import('./explore-engine.js').Provider} */
 export const similarTerms = {
   id: 'similar-terms',
   group: 'further',
-  label: (count) => `Titles that share terms (${count})`,
+  label: () => 'Similar titles',
   applies: (seed) => seed.title !== 'Untitled publication' && titleTerms(seed.title).length > 0,
   strategies: [
     {
@@ -516,7 +487,6 @@ export const similarTerms = {
   ],
 };
 
-// A dataset is shown as a link out, never as a record Medjat holds, so it carries no work.
 function datasetSuggestion(dataset, { thread, reason, strength }) {
   return {
     id: dataset.doi,
@@ -540,12 +510,21 @@ function datasetSuggestion(dataset, { thread, reason, strength }) {
 }
 const dataOptions = (ctx) => ({ signal: ctx.signal, fetcher: ctx.fetcher, fresh: ctx.fresh });
 
-/** @type {import('./explore-engine.js').Provider} */
+const BOOK_TYPES = new Set(['book', 'monograph', 'edited-book', 'reference-book', 'book-set']);
+const workNoun = (type) =>
+  type === 'book-chapter'
+    ? 'chapter'
+    : BOOK_TYPES.has(type)
+      ? 'book'
+      : type === 'journal-article'
+        ? 'article'
+        : 'publication';
+
 export const linkedData = {
   id: 'linked-data',
   group: 'closest',
   mode: 'merge',
-  label: (count) => `Datasets linked by their depositors (${count})`,
+  label: (seed) => `Datasets linked to this ${workNoun(seed.type)}`,
   applies: (seed) => Boolean(seed.doi),
   strategies: ['bare', 'url'].map((form) => ({
     id: form,
@@ -555,7 +534,7 @@ export const linkedData = {
       return found.map((dataset) =>
         datasetSuggestion(dataset, {
           thread: 'linked-data',
-          reason: `${dataset.type} linked by its depositor: ${relationLabel(dataset.relationType)}`,
+          reason: `${dataset.type}: ${relationLabel(dataset.relationType)}`,
           strength: 3,
         }),
       );
@@ -563,11 +542,10 @@ export const linkedData = {
   })),
 };
 
-/** @type {import('./explore-engine.js').Provider} */
 export const authorData = {
   id: 'author-data',
   group: 'people',
-  label: (count) => `Datasets by the same author (${count})`,
+  label: () => 'Datasets created by the same author',
   applies: (seed) => seed.authors.some((person) => person.orcid),
   strategies: [
     {
@@ -593,7 +571,6 @@ export const authorData = {
   ],
 };
 
-/** Every provider, closest first. */
 export const DEFAULT_PROVIDERS = [
   linkedData,
   sameVolume,

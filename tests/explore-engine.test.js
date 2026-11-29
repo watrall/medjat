@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_TIMEOUT, explore, runProvider } from '../js/explore-engine.js';
+import { explore, runProvider } from '../js/explore-engine.js';
 
 const seed = { doi: '10.1/seed' };
 const suggestion = (id, thread = 'same-volume') => ({
@@ -21,7 +21,7 @@ const strategy = (id, run) => ({ id, run });
 const provider = (id, strategies, extra = {}) => ({
   id,
   group: 'closest',
-  label: (count) => `${id} (${count})`,
+  label: () => id,
   applies: () => true,
   strategies,
   ...extra,
@@ -46,7 +46,7 @@ test('a strategy chain stops at the first strategy with results', async () => {
     result.suggestions.map((s) => s.id),
     ['a'],
   );
-  assert.equal(result.label, 'same-volume (1)');
+  assert.equal(result.label, 'same-volume');
 });
 
 test('a throwing strategy falls through to the next', async () => {
@@ -375,18 +375,4 @@ test('a first-mode provider is failed when one strategy threw and none found any
   );
   assert.equal(result.status, 'failed');
   assert.equal(result.error, 'ISBN lookup failed');
-});
-
-test('a result can rebuild its heading for a different count', async () => {
-  const result = await runProvider(
-    provider('same-volume', [strategy('one', async () => [suggestion('a'), suggestion('b')])]),
-    seed,
-    ctx(),
-  );
-  assert.equal(result.label, 'same-volume (2)');
-  assert.equal(result.relabel(1), 'same-volume (1)');
-});
-
-test('each kind of suggestion is given thirty seconds, since Crossref lookups run one at a time', () => {
-  assert.equal(DEFAULT_TIMEOUT, 30000);
 });

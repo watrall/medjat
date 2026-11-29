@@ -1,7 +1,7 @@
 import { notesKey } from './decision-keys.js';
 
 export const NOTE_LIMIT = 4000;
-export const TAG_LIMIT = 20;
+const TAG_LIMIT = 20;
 export const TAG_LENGTH = 40;
 
 export function parseTags(value) {

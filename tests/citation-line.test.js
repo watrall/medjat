@@ -108,7 +108,6 @@ test('authors carry their ORCID iD for display while the citation text stays unc
     ],
   );
   assert.equal(run.names.tail, ' et al.');
-  // An author beyond the cutoff is not shown, so no badge is offered for them.
   const hidden = work({
     author: [
       person('Ada', 'Smith'),

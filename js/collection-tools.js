@@ -122,7 +122,6 @@ export function createCollectionTools(
     },
   });
   async function finishImport(imported, reviewed, reviewedResearch) {
-    // Close the preview before writing so a double click cannot repeat the import.
     importPreview.hidden = true;
     importPreview.replaceChildren();
     importButton.disabled = true;

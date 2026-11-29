@@ -57,7 +57,6 @@ report.rankedWindow = {
   availability: summary.availability,
   venueRefinement: container,
 };
-// Suggestions: the real pair found while planning, and a real chapter's book neighbours.
 const { explore } = await import('../js/explore-engine.js');
 const { DEFAULT_PROVIDERS } = await import('../js/explore-providers.js');
 const papyri = await getWork('10.13173/9783447125116.207');

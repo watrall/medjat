@@ -5,8 +5,6 @@ const CHANNEL = 'ancient-egypt-collection-changes';
 const SESSION_WARNING =
   'Browser storage is unavailable. Changes are kept for this visit only. Export your collection to keep a copy.';
 
-// A read/write transaction serializes changes across tabs. Notifications only
-// invalidate views; the database, not another tab's snapshot, is authoritative.
 export function createCollectionStore({ storage, database = globalThis.indexedDB } = {}) {
   let db,
     records = new Map(),
@@ -40,8 +38,6 @@ export function createCollectionStore({ storage, database = globalThis.indexedDB
         request.onblocked = () => reject(new Error('Storage is busy'));
       });
       db.onversionchange = () => db.close();
-      // Migrate the existing backup once, inside the same transaction as the
-      // marker, so an older tab can never reimport a subsequently removed item.
       await new Promise((resolve, reject) => {
         const tx = db.transaction(['settings', 'publications'], 'readwrite');
         const settings = tx.objectStore('settings');

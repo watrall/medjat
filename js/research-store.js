@@ -55,7 +55,6 @@ export function validateResearchBackup(data) {
       continue;
     }
 
-    // Keep the recognized metadata fields produced by the backup exporter.
     const {
       decision,
       doi,
@@ -130,7 +129,6 @@ export function createResearchStore({ storage } = {}) {
         } catch {}
       }
     }
-    // Session-only decisions win over an older persisted copy.
     return { ...data, ...Object.fromEntries(memory) };
   }
   function reviewDecision(key, value, { imported = false } = {}) {
