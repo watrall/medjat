@@ -8,11 +8,10 @@
   --ink-300: oklch(80% 0.009 330);
   --ink-200: oklch(89% 0.007 330);
   --ink-100: oklch(96% 0.005 330);
-  --ink-50: oklch(98.8% 0.003 330);
   --color-ink: var(--ink-950);
   --color-secondary: var(--ink-700);
   --color-muted: var(--ink-600);
-  --color-canvas: var(--ink-50);
+  --color-canvas: oklch(97.6% 0.001 0);
   --color-surface: oklch(99.5% 0.002 330);
   --color-subtle: var(--ink-100);
   --color-line: var(--ink-200);
