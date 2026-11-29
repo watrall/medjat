@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getCitingDOIs } from '../js/opencitations.js';
+import { getCitationCount, getCitingDOIs } from '../js/opencitations.js';
 
 const reply =
   (body, status = 200) =>
@@ -77,4 +77,29 @@ test('only the citing DOIs are returned', async () => {
     fresh: true,
   });
   assert.deepEqual(Object.keys(result), ['dois']);
+});
+
+test('a citation count is read from the OpenCitations count answer', async () => {
+  const urls = [];
+  const fetcher = async (url) => {
+    urls.push(url);
+    return new Response(JSON.stringify([{ count: '73495' }]), { status: 200 });
+  };
+  assert.equal(await getCitationCount('10.1038/Nature14539', { fetcher, fresh: true }), 73495);
+  assert.match(urls[0], /\/citation-count\/doi:10\.1038\/nature14539$/);
+});
+
+test('a count that is not a number is an error, and an empty DOI asks nothing', async () => {
+  await assert.rejects(
+    getCitationCount('10.1234/odd', { fetcher: reply([{ count: 'many' }]), fresh: true }),
+    /unexpected response/,
+  );
+  await assert.rejects(
+    getCitationCount('10.1234/odd2', { fetcher: reply({ message: 'no' }), fresh: true }),
+    /unexpected response/,
+  );
+  assert.equal(
+    await getCitationCount('', { fetcher: () => assert.fail('no request expected') }),
+    0,
+  );
 });

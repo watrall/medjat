@@ -14,6 +14,12 @@ export default defineConfig({
     channel: process.env.CI ? undefined : 'chrome',
     viewport: { width: 1440, height: 1000 },
     trace: 'retain-on-failure',
+    // Existing specs stub Crossref generically, so suggestions start switched off. Only
+    // explore.spec.js turns them on.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: baseURL, localStorage: [{ name: 'medjat-suggestions', value: 'off' }] }],
+    },
   },
   webServer: {
     command: `python3 scripts/serve.py --port ${port}`,

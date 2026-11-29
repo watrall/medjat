@@ -178,6 +178,12 @@ export function parseUpdates(list) {
   );
 }
 
+const textList = (value) =>
+  array(value)
+    .filter((item) => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
 export function normalizeWork(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
     throw new Error('Publication metadata is not a record.');
@@ -191,7 +197,12 @@ export function normalizeWork(raw) {
       plainText(a.name) ||
       [plainText(a.given), plainText(a.family)].filter(Boolean).join(' ') ||
       'Unnamed author',
+    given: plainText(a.given),
+    family: plainText(a.family),
     orcid: orcidURL(a.ORCID),
+    // Crossref reports whether the person proved ownership through ORCID's sign-in. Anything else
+    // must be shown as unauthenticated.
+    orcidAuthenticated: Boolean(orcidURL(a.ORCID)) && a['authenticated-orcid'] === true,
     affiliations: array(a.affiliation)
       .map((a) => plainText(a?.name))
       .filter(Boolean),
@@ -233,6 +244,8 @@ export function normalizeWork(raw) {
     volume: plainText(raw.volume),
     issue: plainText(raw.issue),
     pages: plainText(raw.page),
+    issn: textList(raw.ISSN),
+    isbn: textList(raw.ISBN),
     references: array(raw.reference),
     relations: raw.relation && typeof raw.relation === 'object' ? raw.relation : {},
     partOf: partOf?.doi || '',

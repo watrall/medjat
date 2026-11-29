@@ -10,16 +10,19 @@ export const DATE_BROWSE_LIMIT = 10000;
 export const MAX_ROWS = 1000;
 const cache = new Map();
 const TTL = 5 * 60 * 1000;
+// Suggestions make about thirty requests per record; a small cache would flush the user's search pages.
+const CACHE_LIMIT = 150;
 const pending = [];
 let activeRequests = 0,
   lastStarted = 0,
   dispatchTimer;
 // Stay below the polite pool's reported 3 requests/second, including retries.
 // All features share this queue so a background check cannot crowd out search.
-function reserveRequest(signal) {
+// Background work (suggestions) is dispatched only when no normal request is waiting.
+function reserveRequest(signal, priority = 'normal') {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
-    const entry = { resolve, reject, signal };
+    const entry = { resolve, reject, signal, priority };
     entry.abort = () => {
       const index = pending.indexOf(entry);
       if (index >= 0) pending.splice(index, 1);
@@ -32,6 +35,9 @@ function reserveRequest(signal) {
 }
 function dispatch() {
   if (dispatchTimer || activeRequests >= 2 || !pending.length) return;
+  const normal = pending.findIndex((waiting) => waiting.priority !== 'background');
+  // Background work never takes the last free slot, so a search never waits for one.
+  if (normal === -1 && activeRequests >= 1) return;
   const delay = Math.max(0, lastStarted + 400 - Date.now());
   if (delay) {
     dispatchTimer = setTimeout(() => {
@@ -40,7 +46,7 @@ function dispatch() {
     }, delay);
     return;
   }
-  const entry = pending.shift();
+  const entry = pending.splice(normal === -1 ? 0 : normal, 1)[0];
   entry.signal.removeEventListener('abort', entry.abort);
   if (entry.signal.aborted) {
     entry.reject(entry.signal.reason);
@@ -60,7 +66,7 @@ function dispatch() {
 }
 
 // Crossref matches words, not stems: "Egypt" does not find works that only say "Egyptian".
-const EGYPT_CONTEXT = 'ancient Egypt Egyptian';
+export const EGYPT_CONTEXT = 'ancient Egypt Egyptian';
 export function addedSearchTerms(query) {
   const period = PERIODS.find((p) => p.id === query.period);
   if (period) return period.query;
@@ -114,7 +120,7 @@ function wait(ms, signal) {
 
 /**
  * @param {string} url
- * @param {{signal?: AbortSignal, format?: 'json' | 'text', headers?: Record<string, string>, fetcher?: typeof fetch, fresh?: boolean, shared?: boolean, service?: string}} [options]
+ * @param {{signal?: AbortSignal, format?: 'json' | 'text', headers?: Record<string, string>, fetcher?: typeof fetch, fresh?: boolean, shared?: boolean, service?: string, priority?: 'normal' | 'background'}} [options]
  */
 export async function request(
   url,
@@ -126,6 +132,7 @@ export async function request(
     fresh = false,
     shared = true,
     service = 'Crossref',
+    priority = 'normal',
   } = {},
 ) {
   const key = `${format}:${url}:${JSON.stringify(headers)}`;
@@ -136,7 +143,7 @@ export async function request(
   for (let attempt = 0; attempt < 3; attempt++) {
     let response, body;
     // Only Crossref requests share the polite-pool queue; another host must not slow search.
-    const release = shared ? await reserveRequest(combined) : () => {};
+    const release = shared ? await reserveRequest(combined, priority) : () => {};
     try {
       response = await fetcher(url, {
         signal: combined,
@@ -176,7 +183,7 @@ export async function request(
     }
     const result = { body, retrievedAt: new Date().toISOString(), cached: false };
     cache.set(key, { time: Date.now(), result });
-    if (cache.size > 40) cache.delete(cache.keys().next().value);
+    if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value);
     return result;
   }
 }
@@ -323,6 +330,69 @@ export async function getBookChapters(bookID, options = {}) {
     (a, b) => (start(a) || Infinity) - (start(b) || Infinity) || a.title.localeCompare(b.title),
   );
   return { works, total: message['total-results'] };
+}
+
+// One /works request for suggestions. A record that cannot be read is skipped, not thrown, and
+// the answer may be a trimmed record, so it is for listing and following, never for saving.
+export async function getWorksByFilter(
+  filter,
+  {
+    rows = 100,
+    select,
+    sort,
+    order,
+    query = {},
+    priority = 'background',
+    signal,
+    fetcher,
+    fresh,
+  } = {},
+) {
+  const params = new URLSearchParams({ rows: String(rows), mailto: CONTACT });
+  if (filter) params.set('filter', filter);
+  if (select) params.set('select', select);
+  if (sort) params.set('sort', sort);
+  if (order) params.set('order', order);
+  // Only `query.*` terms may be added; nothing here can replace rows, filter or mailto.
+  for (const [key, value] of Object.entries(query))
+    if (key.startsWith('query.')) params.set(key, value);
+  const response = await request(`${API}/works?${params}`, { signal, fetcher, fresh, priority });
+  const message = response.body?.message;
+  if (!Array.isArray(message?.items)) throw new Error('Crossref returned an unexpected response.');
+  const works = message.items.flatMap((raw) => {
+    try {
+      return [normalizeWork(raw)];
+    } catch {
+      return [];
+    }
+  });
+  return {
+    works,
+    total: Number.isFinite(message['total-results']) ? message['total-results'] : works.length,
+  };
+}
+
+// The other chapters of a book, found through the book's ISBN. Anything that is not a
+// well-formed ISBN-10 or ISBN-13 asks nothing.
+export function cleanISBN(isbn) {
+  const digits = typeof isbn === 'string' ? isbn.replace(/[\s-]/g, '').toUpperCase() : '';
+  return /^(?:\d{9}[\dX]|\d{13})$/.test(digits) ? digits : '';
+}
+export async function getWorksByISBN(isbn, options = {}) {
+  const digits = cleanISBN(isbn);
+  if (!digits) return { works: [], total: 0 };
+  return getWorksByFilter(`isbn:${digits},type:book-chapter`, options);
+}
+
+// Looser matches: publications whose titles share terms, kept to ancient Egypt like the search box.
+export function searchBibliographic(terms, { rows = 15, ...options } = {}) {
+  const words = typeof terms === 'string' ? terms.trim() : '';
+  if (!words) return Promise.resolve({ works: [], total: 0 });
+  return getWorksByFilter('', {
+    ...options,
+    rows,
+    query: { 'query.bibliographic': `${words} ${EGYPT_CONTEXT}` },
+  });
 }
 
 export async function getWork(doi, options = {}) {

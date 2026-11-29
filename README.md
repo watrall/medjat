@@ -10,7 +10,7 @@ The explorer covers ancient Egypt from the Predynastic to Roman Egypt. It is bui
 
 1. **Discover.** Search a topic, site, author, or DOI. Use the left-hand refinements to add a historical period, publication year, type, or metadata requirement. Historical period adds keywords; the other controls use supported Crossref filters. Publication type and publication decade show Crossref's counts, which cover every record Crossref matched on any of your words and so run higher than the relevant results; an Access filter narrows the records already loaded to open access ones. Discrete refinements apply immediately while unfinished search text stays intact. Apply publication years with Apply range. The main search and the compact search in the sticky header share a draft; either Search action opens Explore.
 2. **Evaluate.** Results show how many records Crossref matched (capped at 10,000+, because Crossref counts records matching any query word), a deposited-citation count, and an **Open access** badge when the publisher has declared a Creative Commons or public-domain license to Crossref (see Coverage and interpretation). Each record is listed as a citation, with authors, year, the journal or book, volume, issue and pages; sort by relevance or date, or reorder the loaded results by citation count. Most cited does not ask Crossref to sort by citations, because that would rank every loosely matched record first. Open a publication beside the results. Its authors, citation, Open access status and citation count sit under the title, and below them its deposited abstract, identifiers, affiliations, funding, license of the publication, and source metadata where available.
-3. **Follow connections.** Inspect references and deposited relations without losing the original results. Related records are shown as citations with their DOIs. A chapter shows the book it belongs to, with a control that lists the book's other chapters. A reference without a DOI offers **Find in Crossref**, which lists up to three possible records to inspect; candidates are suggestions, not established links. Return to the preceding publication in the inspector.
+3. **Follow connections.** Inspect references and deposited relations without losing the original results. Related records are shown as citations with their DOIs. A chapter shows the book it belongs to, with a control that lists the book's other chapters. A reference without a DOI offers **Find in Crossref**, which lists up to three possible records to inspect; candidates are suggestions, not established links. Return to the preceding publication in the inspector. **Keep exploring** sits under the publication's buttons: up to three suggestions of what is close by (other chapters of the same book, other articles of the same journal volume, other work by the same people, works built on the same sources or cited alongside it, and datasets linked to it), each with the reason it appears. **See all** opens the Suggestions tab, which groups every suggestion by reason. A publication opens in the inspector; a dataset opens on its own site. See [KEEP-EXPLORING.md](KEEP-EXPLORING.md) for how it works.
 4. **Collect.** Save publications from either the results or the inspector. The collection is matched by DOI and retained in the current browser. Saved publications can carry a private note and tags; the collection can be sorted by save date, title, year, or citations and filtered by tag, and its search also reads notes and tags. Notes and tags travel in JSON backups, as keywords and notes in RIS and BibTeX, and as columns in CSV.
 5. **Reuse.** Copy APA, MLA, or Chicago author-date citations. In Collection, choose all saved, matching, or selected records and export RIS, BibTeX, CSV, or JSON. The controls show the exact scope and count; selection can include records outside the current search. Export takes a snapshot and leaves the list and selection intact. JSON backups can be imported and merged without duplicating DOIs.
 
@@ -65,11 +65,13 @@ Crossref exposes metadata deposited for DOI-bearing research outputs. It is **no
 
 - Queries are relevance ranked; they are not exact-phrase or controlled-vocabulary searches. Crossref keyword totals count records matching any word, so the charts sample the first 250 (or 1,000) ranked matches instead of reporting those totals.
 - Periods are discoverability aids, not authoritative historical classifications attached to individual records. Publication dates refer to the modern publication, not the historical period it studies.
-- Missing abstracts, ORCIDs, references, or funding indicate missing deposited metadata. They do not indicate a publication's quality or the absence of relevant scholarship.
+- Missing abstracts, ORCID iDs, references, or funding indicate missing deposited metadata. They do not indicate a publication's quality or the absence of relevant scholarship.
 - A DOI opens a publication's landing page. Full-text access may be restricted.
 - Open access means the record carries a Creative Commons or public-domain license that the publisher declared to Crossref, that is already in force, and that covers the content itself, not only text and data mining. It is the publisher's declaration, which Medjat does not check against the full text. The metadata in a record is Crossref's and is open for reuse; the license shown is that of the publication.
 - References and relations are shown when deposited. A Cited-by count does not provide a complete reverse citation graph.
 - Formatted citations and format conversions can lose information. Check exports against the publication and your required citation style. Generic RIS types are corrected where the deposited Crossref type provides an unambiguous mapping.
+- An ORCID iD icon after an author's or editor's name appears only when the publisher deposited that iD with Crossref, and it links to the author's ORCID record. Its absence says nothing about whether the author has an iD. Crossref also reports whether the author proved ownership by signing in through ORCID. Where it does not say so, the iD shows ORCID's unauthenticated (empty ring) icon instead of the solid one. ORCID's display guidelines also suggest an "(unauthenticated)" suffix after that icon; Medjat leaves it out and describes the difference in the link's accessible name. The authenticated icon is ORCID's own file, and the ring is a reconstruction of ORCID's unauthenticated icon. ORCID™, the ORCID logo, and the iD logo are trademarks of ORCID, Inc. and are used with permission.
+- Suggestions come from deposited identifiers and public citation data, so most records get some and none gets all: the same book needs a chapter's ISBN or book link, the same journal volume needs an ISSN, volume and year, shared sources need a deposited reference list with DOIs (about one article in six), and linked datasets need a depositor to have recorded the link (rare). A record with nothing to suggest shows nothing. Suggestions are leads, not quality judgments, and a name-only match can include other people with the same name. Suggestions can be switched off by setting `medjat-suggestions` to `off` in the browser's local storage.
 - The application does not insert demonstration publications or fabricate ORCID associations.
 
 Approximate historical ranges follow the [Egypt Exploration Society chronology](https://www.ees.ac.uk/static/102ae8e9-31ea-432d-a8d7434e3c65917d/EES-Chronology-of-Egypt.pdf). Chronological conventions differ; this is one consistently attributed reference.
@@ -86,52 +88,57 @@ The current view and inspected DOI are addressable in the URL. Per-tab session s
 
 Publication-date sorts use offset pagination, limited here to the first 10,000 candidates; relevance uses cursor pagination. Narrow the topic or publication years for deeper date-specific research. These controls follow the [current Crossref API contract](https://api.crossref.org/swagger-ui/index.html); publication dates are never replaced with deposit dates.
 
-Open Library cover requests contain the deposited ISBN of the inspected book. Covers are requested only for inspected records and credited to Open Library. When a publication is inspected, its DOI is sent to OpenCitations (api.opencitations.net) to list the works that cite it, and again to Crossref to name them when the Connections tab is opened. The list is credited to OpenCitations in the app. Google Fonts supplies Quicksand. Crossref supplies the official “Metadata from Crossref” badge directly from its asset CDN, following its [brand guidance](https://www.crossref.org/brand/). There is no application analytics or account system.
+Open Library cover requests contain the deposited ISBN of the inspected book. Covers are requested only for inspected records and credited to Open Library. When a publication is inspected, its DOI is sent to OpenCitations (api.opencitations.net) to list the works that cite it, and again to Crossref to name them when the Connections tab is opened. The list is credited to OpenCitations in the app. To suggest what is close by, an inspected publication's DOI, its ISBN or ISSN, its references' DOIs, and its authors' and editors' names and ORCID iDs are sent to Crossref, OpenCitations and DataCite (api.datacite.org), always at background priority and never before the publication is opened; setting `medjat-suggestions` to `off` in the browser's local storage stops all of it. Google Fonts supplies Quicksand. Crossref supplies the official “Metadata from Crossref” badge directly from its asset CDN, following its [brand guidance](https://www.crossref.org/brand/). There is no application analytics or account system.
 
 ## Application structure
 
 Quicksand typography, Lucide icons, and the supplied papyrus mark define the interface. The layout moves from a refinement/list/inspector workspace on desktop to linked list and detail views on mobile.
 
-| Module                        | Responsibility                                                                     |
-| ----------------------------- | ---------------------------------------------------------------------------------- |
-| `js/main.js`                  | Query state, view transitions, result rendering, and collection actions            |
-| `js/view-config.js`           | View labels and skip-link targets                                                  |
-| `js/breakpoints.js`           | Shared JavaScript media-query values                                               |
-| `js/data.js`                  | Scholarly period presets, normalization, identifiers, and shareable query state    |
-| `js/crossref.js`              | API requests, cancellation, caching, retries, pagination, and citation negotiation |
-| `js/result-row.js`            | Result row rendering and row-level actions                                         |
-| `js/search-status.js`         | Search notices, retry actions, and pagination footer                               |
-| `js/inspector.js`             | Publication metadata, references, relationships, and citation views                |
-| `js/collection.js`            | Collection validation, legacy storage input, and import/backup format              |
-| `js/collection-store.js`      | Transactional browser persistence and cross-tab change notifications               |
-| `js/collection-tools.js`      | Collection search, scoped export, selection feedback, and import                   |
-| `js/decision-keys.js`         | Persisted review and change key contracts                                          |
-| `js/session.js`               | Per-tab reading-position persistence                                               |
-| `js/download.js`              | Shared text/blob download helper                                                   |
-| `js/export.js`                | Bibliography conversion, CSV, JSON, and downloads                                  |
-| `js/aggregates.js`            | Whole-query Crossref facet and metadata-presence summaries                         |
-| `js/visualize.js`             | The Visualize page: sections, section nav, data tables, and aggregate CSV          |
-| `js/viz-data.js`              | Pure functions that turn a ranked window into each chart's data                    |
-| `js/viz-charts.js`            | Chart definitions, sentences, and tooltips for the Visualize page                  |
-| `js/viz-palette.js`           | Reads the chart colour tokens for the chart library                                |
-| `js/references.js`            | Pure reference overlap and provenance analysis                                     |
-| `js/research.js`              | Reference review, manual matching, and worker coordination                         |
-| `js/research-worker.js`       | Bounded local reference computation                                                |
-| `js/research-store.js`        | Per-item review persistence and portable decisions                                 |
-| `js/place-data.js`            | Pleiades index, metadata mention evidence, and Crossref place queries              |
-| `js/place-search.js`          | Name, type and period search over the bundled place index                          |
-| `js/place-state.js`           | Applied Places URL parsing and serialization                                       |
-| `js/place-publication.js`     | Shared bibliographic identity for place research                                   |
-| `js/place-publication-row.js` | Place publication row rendering and collection actions                             |
-| `js/place-focus.js`           | Focus continuity for updating place research surfaces                              |
-| `js/place-map.js`             | Lazy-loaded Leaflet map, clustering, and geographic navigation                     |
-| `js/places.js`                | Linked place discovery, publication inspector, and return context                  |
-| `js/place-collection.js`      | Reviewed saved-place associations and scoped bibliography export                   |
-| `js/changes.js`               | Explicit saved-metadata comparison and acceptance                                  |
-| `js/covers.js`                | ISBN validation and attributed Open Library covers                                 |
-| `js/dom.js`                   | Text-safe DOM construction and shared interface helpers                            |
-| `css/tokens.css`              | Primitive and semantic design tokens                                               |
-| `css/workspace.css`           | Components, layout, responsive behavior, and interaction states                    |
+| Module                        | Responsibility                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------ |
+| `js/main.js`                  | Query state, view transitions, result rendering, and collection actions              |
+| `js/view-config.js`           | View labels and skip-link targets                                                    |
+| `js/breakpoints.js`           | Shared JavaScript media-query values                                                 |
+| `js/data.js`                  | Scholarly period presets, normalization, identifiers, and shareable query state      |
+| `js/crossref.js`              | API requests, cancellation, caching, retries, pagination, and citation negotiation   |
+| `js/result-row.js`            | Result row rendering and row-level actions                                           |
+| `js/search-status.js`         | Search notices, retry actions, and pagination footer                                 |
+| `js/inspector.js`             | Publication metadata, references, relationships, and citation views                  |
+| `js/explore-engine.js`        | Suggestion providers, strategy fallbacks, time limits, and the shared request budget |
+| `js/explore-providers.js`     | The kinds of suggestion and how each is found                                        |
+| `js/explore-datacite.js`      | Linked-dataset lookups in DataCite                                                   |
+| `js/explore-select.js`        | Removes what the reader has, merges duplicates, and picks the short list             |
+| `js/explore-view.js`          | The Keep exploring band, the Suggestions tab, and suggestion cards                       |
+| `js/collection.js`            | Collection validation, legacy storage input, and import/backup format                |
+| `js/collection-store.js`      | Transactional browser persistence and cross-tab change notifications                 |
+| `js/collection-tools.js`      | Collection search, scoped export, selection feedback, and import                     |
+| `js/decision-keys.js`         | Persisted review and change key contracts                                            |
+| `js/session.js`               | Per-tab reading-position persistence                                                 |
+| `js/download.js`              | Shared text/blob download helper                                                     |
+| `js/export.js`                | Bibliography conversion, CSV, JSON, and downloads                                    |
+| `js/aggregates.js`            | Whole-query Crossref facet and metadata-presence summaries                           |
+| `js/visualize.js`             | The Visualize page: sections, section nav, data tables, and aggregate CSV            |
+| `js/viz-data.js`              | Pure functions that turn a ranked window into each chart's data                      |
+| `js/viz-charts.js`            | Chart definitions, sentences, and tooltips for the Visualize page                    |
+| `js/viz-palette.js`           | Reads the chart colour tokens for the chart library                                  |
+| `js/references.js`            | Pure reference overlap and provenance analysis                                       |
+| `js/research.js`              | Reference review, manual matching, and worker coordination                           |
+| `js/research-worker.js`       | Bounded local reference computation                                                  |
+| `js/research-store.js`        | Per-item review persistence and portable decisions                                   |
+| `js/place-data.js`            | Pleiades index, metadata mention evidence, and Crossref place queries                |
+| `js/place-search.js`          | Name, type and period search over the bundled place index                            |
+| `js/place-state.js`           | Applied Places URL parsing and serialization                                         |
+| `js/place-publication.js`     | Shared bibliographic identity for place research                                     |
+| `js/place-publication-row.js` | Place publication row rendering and collection actions                               |
+| `js/place-focus.js`           | Focus continuity for updating place research surfaces                                |
+| `js/place-map.js`             | Lazy-loaded Leaflet map, clustering, and geographic navigation                       |
+| `js/places.js`                | Linked place discovery, publication inspector, and return context                    |
+| `js/place-collection.js`      | Reviewed saved-place associations and scoped bibliography export                     |
+| `js/changes.js`               | Explicit saved-metadata comparison and acceptance                                    |
+| `js/covers.js`                | ISBN validation and attributed Open Library covers                                   |
+| `js/dom.js`                   | Text-safe DOM construction and shared interface helpers                              |
+| `css/tokens.css`              | Primitive and semantic design tokens                                                 |
+| `css/workspace.css`           | Components, layout, responsive behavior, and interaction states                      |
 
 API-supplied text is rendered through DOM text nodes. Data is not embedded in inline event handlers. DOI, ORCID, ISBN, and external URL handling have explicit validation. Raw deposited records remain available for download.
 

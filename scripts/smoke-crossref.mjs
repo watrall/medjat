@@ -57,4 +57,25 @@ report.rankedWindow = {
   availability: summary.availability,
   venueRefinement: container,
 };
+// Suggestions: the real pair found while planning, and a real chapter's book neighbours.
+const { explore } = await import('../js/explore-engine.js');
+const { DEFAULT_PROVIDERS } = await import('../js/explore-providers.js');
+const papyri = await getWork('10.13173/9783447125116.207');
+const linked = await explore(papyri, {
+  providers: DEFAULT_PROVIDERS.filter((provider) => provider.id === 'linked-data'),
+});
+assert.ok(
+  linked[0].suggestions.some((suggestion) => suggestion.doi === '10.34616/wbzzci'),
+  'The papyri dataset must be linked to its chapter',
+);
+const chapter = await getWork('10.2307/jj.14491758.8');
+const volume = await explore(chapter, {
+  providers: DEFAULT_PROVIDERS.filter((provider) => provider.id === 'same-volume'),
+});
+assert.ok(volume[0].suggestions.length >= 3, 'A chapter must find at least three book neighbours');
+report.suggestions = {
+  linkedData: linked[0].suggestions.map((suggestion) => suggestion.doi),
+  sameVolume: volume[0].suggestions.length,
+  via: volume[0].via,
+};
 console.log(JSON.stringify(report, null, 2));

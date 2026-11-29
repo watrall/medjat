@@ -28,6 +28,8 @@ async function fixtures(
     fail = false,
     empty = false,
     hostile = false,
+    authenticated = false,
+    editors = false,
     referenceCount = 1,
     plainReference = false,
     updated = false,
@@ -242,6 +244,27 @@ async function fixtures(
         },
       ];
     }
+    if (editors && items.length) {
+      items[0].author = [];
+      items[0].editor = [
+        {
+          given: 'Eda',
+          family: 'Editor',
+          ORCID: 'https://orcid.org/0000-0002-1825-0097',
+          'authenticated-orcid': true,
+        },
+      ];
+    }
+    if (authenticated && items.length)
+      items[0].author = [
+        {
+          given: 'Ada',
+          family: 'Researcher',
+          ORCID: 'https://orcid.org/0000-0002-1825-0097',
+          'authenticated-orcid': true,
+        },
+        { given: 'Bo', family: 'Jones' },
+      ];
     if (bare && items.length) {
       delete items[0].abstract;
       items[0].reference = [];
@@ -794,12 +817,78 @@ test('the main and Places inspectors keep citation controls uniquely identified'
   expect(duplicates).toEqual([]);
 });
 
+test('an ORCID iD badge follows ORCID display rules in results and the inspector', async ({
+  page,
+}) => {
+  await fixtures(page, { authenticated: true });
+  await page.goto('/?q=ancient+egypt');
+  await expect(page.locator('.result-row')).toHaveCount(25);
+  // Authenticated: the solid icon, no label, linked to the ORCID record. Compact rows use 16px.
+  const first = page.locator('.result-row').first();
+  const link = first.locator('.orcid-link');
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAttribute('href', 'https://orcid.org/0000-0002-1825-0097');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(link).toHaveAttribute(
+    'aria-label',
+    'View ORCID record - 0000-0002-1825-0097 (Ada Researcher)',
+  );
+  const icon = link.locator('img');
+  await expect(icon).toHaveAttribute('alt', 'ORCID iD');
+  await expect(icon).toHaveAttribute('src', 'assets/orcid/orcid-id.svg');
+  await expect(icon).toHaveAttribute('width', '16');
+  // The coauthor without an iD gets no badge.
+  await expect(first.locator('.orcid-badge')).toHaveCount(1);
+  // Not reported as authenticated: ORCID's unauthenticated icon, and no visible label.
+  const second = page.locator('.result-row').nth(1);
+  await expect(second.locator('.orcid-link img')).toHaveAttribute(
+    'src',
+    'assets/orcid/orcid-id-unauthenticated.svg',
+  );
+  await expect(second.locator('.orcid-badge')).not.toContainText('unauthenticated');
+  await expect(second.locator('.result-meta')).not.toContainText('unauthenticated');
+  await expect(second.locator('.orcid-link')).toHaveAttribute(
+    'aria-label',
+    'View ORCID record - 0000-0002-1825-0097 (Ada Researcher), unauthenticated',
+  );
+  // The inspector uses ORCID's optimal 24px icon.
+  await first.locator('.result-open').click();
+  const detail = page.locator('.detail-authors .orcid-link img');
+  await expect(detail).toHaveCount(1);
+  await expect(detail).toHaveAttribute('src', 'assets/orcid/orcid-id.svg');
+  await expect(detail).toHaveAttribute('width', '24');
+  const box = await page.locator('.detail-authors .orcid-link').boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(24);
+  expect(box.height).toBeGreaterThanOrEqual(24);
+});
+
+test('editors of an edited work get the same ORCID iD badge', async ({ page }) => {
+  await fixtures(page, { editors: true });
+  await page.goto('/?q=ancient+egypt');
+  await expect(page.locator('.result-row')).toHaveCount(25);
+  const first = page.locator('.result-row').first();
+  await expect(first.locator('.result-meta')).toContainText('Eda Editor');
+  await expect(first.locator('.result-meta')).toContainText('(ed.)');
+  await expect(first.locator('.orcid-link')).toHaveAttribute(
+    'aria-label',
+    'View ORCID record - 0000-0002-1825-0097 (Eda Editor)',
+  );
+  await first.locator('.result-open').click();
+  await expect(page.locator('.detail-authors')).toContainText('Editor: Eda Editor');
+  await expect(page.locator('.detail-authors .orcid-link img')).toHaveAttribute(
+    'src',
+    'assets/orcid/orcid-id.svg',
+  );
+});
+
 test('untrusted metadata remains text instead of executable markup', async ({ page }) => {
   await fixtures(page, { hostile: true });
   await page.goto('/?q=ancient+egypt');
   await expect(page.locator('.result-row')).toHaveCount(25);
   await expect(page.locator('.result-open').first()).toHaveText('A "quoted" title');
-  await expect(page.locator('.result-row img')).toHaveCount(0);
+  await expect(page.locator('.result-row img:not([src^="assets/orcid/"])')).toHaveCount(0);
+  // The record's malformed iD is dropped, so only the other rows offer ORCID's icon.
+  await expect(page.locator('.result-row').first().locator('.orcid-badge')).toHaveCount(0);
   await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);
   expect(await page.evaluate(() => window.crossrefInjection)).toBeUndefined();
 });

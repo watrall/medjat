@@ -44,6 +44,8 @@ import { createHelpDialog } from './help-dialog.js';
 import { SEARCH_FIELDS, isFieldSearch, searchField } from './search-fields.js';
 import { BREAKPOINTS } from './breakpoints.js';
 import { el, icon, emptyState, notify, skeletons } from './dom.js';
+import { explore } from './explore-engine.js';
+import { DEFAULT_PROVIDERS } from './explore-providers.js';
 
 const $ = (id) => document.getElementById(id);
 let storage;
@@ -367,7 +369,23 @@ function renderAppliedQuery() {
     query.field === 'doi' ||
     !$('activeQuery').childElementCount;
 }
+// Suggestions ("Keep exploring") are on unless the reader's browser has `medjat-suggestions` set to
+// `off`, a quiet switch with no screen for it that also lets them be stopped if a service misbehaves.
+const suggest =
+  storage?.getItem('medjat-suggestions') === 'off'
+    ? null
+    : Object.assign(
+        (seed, { only, ...options }) =>
+          explore(seed, {
+            ...options,
+            providers: only
+              ? DEFAULT_PROVIDERS.filter((provider) => only.includes(provider.id))
+              : DEFAULT_PROVIDERS,
+          }),
+        { order: DEFAULT_PROVIDERS.map((provider) => provider.id) },
+      );
 const inspector = createInspector($('inspector'), {
+  suggest,
   onClose: closeInspector,
   onSave: toggleSave,
   onPlace: (place) => {

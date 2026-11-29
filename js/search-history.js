@@ -31,7 +31,7 @@ export function describeSearch(query) {
     TYPES.get(query.type),
     (query.from || query.to) && `${query.from || '…'}–${query.to || '…'}`,
     query.abstract && 'Has abstract',
-    query.orcid && 'Has ORCID',
+    query.orcid && 'Has ORCID iD',
     query.references && 'Has references',
     query.container && `In ${query.container}`,
     query.sort === 'newest' && 'Newest first',

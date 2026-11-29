@@ -268,7 +268,12 @@ export const FIELDS = [
   ['references', 'References', 'a reference list', (work) => work.references.length > 0],
   ['license', 'License', 'a license', (work) => work.licenses.length > 0],
   ['open', 'Open license', 'an open license', (work) => openAccess(work) !== null],
-  ['orcid', 'ORCID', 'an author ORCID', (work) => work.authors.some((author) => author.orcid)],
+  [
+    'orcid',
+    'ORCID iD',
+    'an author ORCID iD',
+    (work) => work.authors.some((author) => author.orcid),
+  ],
   ['funder', 'Funder', 'a funder', (work) => work.funders.length > 0],
 ];
 const FINGERPRINT_PUBLISHERS = 5;

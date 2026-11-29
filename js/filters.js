@@ -84,7 +84,7 @@ export function filterEntries(query) {
     { key: 'from', label: query.from && `From ${query.from}` },
     { key: 'to', label: query.to && `To ${query.to}` },
     { key: 'abstract', label: query.abstract && 'Has abstract' },
-    { key: 'orcid', label: query.orcid && 'Has ORCID' },
+    { key: 'orcid', label: query.orcid && 'Has ORCID iD' },
     { key: 'references', label: query.references && 'Has references' },
     { key: 'access', label: query.access === 'open' && 'Open access (loaded results)' },
   ].filter((entry) => typeof entry.label === 'string' && entry.label.length > 0);
@@ -112,7 +112,7 @@ export function filterParts(query) {
       query.type && ['Type', TYPES.get(query.type) || query.type],
       query.container && ['Venue', query.container],
       query.abstract && ['Abstract required'],
-      query.orcid && ['Author ORCID required'],
+      query.orcid && ['Author ORCID iD required'],
       query.references && ['References required'],
     ].filter(Boolean)
   );

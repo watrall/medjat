@@ -86,3 +86,49 @@ test('the DOI is added only when asked for, as its own last part', () => {
 test('every page range in a list gets an en dash', () => {
   assert.match(citationText(work({ page: '12-14, 20-22' })), /12–14, 20–22/);
 });
+
+test('authors carry their ORCID iD for display while the citation text stays unchanged', () => {
+  const id = 'https://orcid.org/0000-0002-1825-0097';
+  const many = work({
+    author: [
+      { given: 'Ada', family: 'Smith', ORCID: id },
+      person('Bo', 'Jones'),
+      person('Cy', 'Lee'),
+      person('Di', 'Park'),
+    ],
+  });
+  const [run] = citationGroups(many)[0].runs;
+  assert.equal(run.text, 'Ada Smith, Bo Jones, Cy Lee et al.');
+  assert.deepEqual(
+    run.names.entries.map(({ before, person: p }) => [before, p.name, Boolean(p.orcid)]),
+    [
+      ['', 'Ada Smith', true],
+      [', ', 'Bo Jones', false],
+      [', ', 'Cy Lee', false],
+    ],
+  );
+  assert.equal(run.names.tail, ' et al.');
+  // An author beyond the cutoff is not shown, so no badge is offered for them.
+  const hidden = work({
+    author: [
+      person('Ada', 'Smith'),
+      person('Bo', 'Jones'),
+      person('Cy', 'Lee'),
+      { family: 'Park', ORCID: id },
+    ],
+  });
+  assert.ok(!citationGroups(hidden)[0].runs[0].names.entries.some(({ person: p }) => p.orcid));
+});
+
+test('editors carry their ORCID iD for display and keep the (eds.) label after the names', () => {
+  const id = 'https://orcid.org/0000-0002-1825-0097';
+  const edited = work({
+    author: [],
+    editor: [{ given: 'Dee', family: 'Park', ORCID: id }, person('Eli', 'Ng')],
+    type: 'edited-book',
+  });
+  const [run] = citationGroups(edited)[0].runs;
+  assert.equal(run.text, 'Dee Park and Eli Ng (eds.)');
+  assert.equal(run.suffix, ' (eds.)');
+  assert.equal(run.names.entries.filter(({ person: p }) => p.orcid).length, 1);
+});

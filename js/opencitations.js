@@ -24,3 +24,18 @@ export async function getCitingDOIs(doi, options = {}) {
   }
   return { dois: [...found.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([id]) => id) };
 }
+
+// How many works cite this one, from a tiny answer. A famous work can have tens of thousands of
+// citations, so the whole list is only worth asking for after the count says it is small.
+export async function getCitationCount(doi, options = {}) {
+  const target = normalizeDOI(doi);
+  if (!target) return 0;
+  const response = await request(
+    `${OPENCITATIONS_API}/citation-count/doi:${encodeURIComponent(target).replaceAll('%2F', '/')}`,
+    { ...options, shared: false, service: 'OpenCitations' },
+  );
+  const count = Number(Array.isArray(response.body) ? response.body[0]?.count : NaN);
+  if (!Number.isInteger(count) || count < 0)
+    throw new Error('OpenCitations returned an unexpected response.');
+  return count;
+}

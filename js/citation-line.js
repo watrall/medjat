@@ -1,5 +1,5 @@
 import { displayTitle } from './data.js';
-import { el } from './dom.js';
+import { el, nameWithOrcid } from './dom.js';
 
 const MAX_NAMES = 3;
 
@@ -7,17 +7,44 @@ const MAX_NAMES = 3;
 export const nameSeparator = (index, count) =>
   index === 0 ? '' : index === count - 1 ? ' and ' : ', ';
 
+// The people a citation names, each with what goes before them, plus the "et al." that follows.
+function namedPeople(people) {
+  const shown = people.length > MAX_NAMES ? people.slice(0, MAX_NAMES) : people;
+  return {
+    entries: shown.map((person, index) => ({
+      person,
+      before: people.length > MAX_NAMES ? (index ? ', ' : '') : nameSeparator(index, shown.length),
+    })),
+    tail: people.length > MAX_NAMES ? ' et al.' : '',
+  };
+}
+
 export function citationNames(people) {
-  const names = people.map((person) => person.name);
-  if (names.length > MAX_NAMES) return `${names.slice(0, MAX_NAMES).join(', ')} et al.`;
-  return names.map((name, index) => nameSeparator(index, names.length) + name).join('');
+  const { entries, tail } = namedPeople(people);
+  return entries.map(({ person, before }) => before + person.name).join('') + tail;
 }
 
 function creators(work) {
-  if (work.authors.length) return [{ role: 'authors', text: citationNames(work.authors) }];
+  if (work.authors.length)
+    return [
+      {
+        role: 'authors',
+        text: citationNames(work.authors),
+        // Lets a rendered citation put an ORCID iD badge after each name that has one.
+        names: namedPeople(work.authors),
+      },
+    ];
   if (work.editors.length) {
     const label = work.editors.length > 1 ? 'eds' : 'ed';
-    return [{ role: 'authors', text: `${citationNames(work.editors)} (${label}.)` }];
+    const suffix = ` (${label}.)`;
+    return [
+      {
+        role: 'authors',
+        text: citationNames(work.editors) + suffix,
+        names: namedPeople(work.editors),
+        suffix,
+      },
+    ];
   }
   return [{ role: 'missing', text: 'Authors not supplied' }];
 }
@@ -55,12 +82,26 @@ export function citationText(work, options) {
     .join(', ');
 }
 
-export function citationLine(work, { skip = [], ...options } = {}) {
+// A run is its text, except authors whose ORCID iD is deposited, who carry a badge after the name.
+function runContent(run, orcid) {
+  if (!orcid || !run.names?.entries.some(({ person }) => person.orcid)) return run.text;
+  return [
+    ...run.names.entries.flatMap(({ person, before }) => [
+      before,
+      nameWithOrcid(person, { compact: true }),
+    ]),
+    run.names.tail,
+    run.suffix,
+  ];
+}
+
+// With orcid, authors whose ORCID iD is deposited carry ORCID's icon after their name.
+export function citationLine(work, { skip = [], orcid = false, ...options } = {}) {
   return citationGroups(work, options)
     .filter((group) => !skip.includes(group.key))
     .flatMap((group, index) => [
       index > 0 && el('span', { class: 'cite-sep' }, ', '),
-      ...group.runs.map((run) => el('span', { class: `cite-${run.role}` }, run.text)),
+      ...group.runs.map((run) => el('span', { class: `cite-${run.role}` }, runContent(run, orcid))),
     ])
     .filter(Boolean);
 }

@@ -37,7 +37,7 @@ export function createResultRow(
     openAccess(work) && ['book-open-text', 'Open access', 'badge-open'],
     work.updateTo[0] && ['file-text', noticeLabel(work.updateTo[0])],
     work.abstract && ['file-text', 'Abstract'],
-    work.authors.some((author) => author.orcid) && ['user-round', 'ORCID'],
+    work.authors.some((author) => author.orcid) && ['user-round', 'ORCID iD'],
     work.citedBy > 0 && ['quote', `Cited by ${work.citedBy.toLocaleString()}`],
     annotation?.note && ['file-text', 'Has note'],
     work.references.length > 0 && ['network', `${work.references.length} references`],
@@ -76,7 +76,7 @@ export function createResultRow(
         el('span', {}, saved ? 'Saved' : 'Save'),
       ),
     ),
-    el('p', { class: 'result-meta' }, citationLine(work)),
+    el('p', { class: 'result-meta' }, citationLine(work, { orcid: true })),
     work.abstract && el('p', { class: 'result-snippet' }, work.abstract),
     el(
       'div',

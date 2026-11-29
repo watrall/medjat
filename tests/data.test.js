@@ -31,6 +31,28 @@ test('normalization retains source metadata and never invents identities', () =>
   assert.equal(normalizeWork({ ...raw, author: [{ name: 'Organization' }] }).authors[0].orcid, '');
   assert.equal(orcidURL('0000-0003-1234-5678'), '');
 });
+test('an ORCID iD counts as authenticated only when Crossref says so', () => {
+  const id = 'https://orcid.org/0000-0002-1825-0097';
+  const authors = (author) => normalizeWork({ ...raw, author: [author] }).authors[0];
+  assert.equal(authors({ family: 'A', ORCID: id }).orcidAuthenticated, false);
+  assert.equal(
+    authors({ family: 'A', ORCID: id, 'authenticated-orcid': false }).orcidAuthenticated,
+    false,
+  );
+  assert.equal(
+    authors({ family: 'A', ORCID: id, 'authenticated-orcid': 'true' }).orcidAuthenticated,
+    false,
+  );
+  assert.equal(
+    authors({ family: 'A', ORCID: id, 'authenticated-orcid': true }).orcidAuthenticated,
+    true,
+  );
+  // No valid iD, nothing to authenticate.
+  assert.equal(
+    authors({ family: 'A', ORCID: 'nope', 'authenticated-orcid': true }).orcidAuthenticated,
+    false,
+  );
+});
 test('metadata URLs reject executable schemes and attribute injection', () => {
   assert.equal(normalizeDOI('javascript:alert(1)'), '');
   assert.equal(orcidURL('0000-0002-1825-0097" onmouseover="alert(1)'), '');
@@ -584,4 +606,40 @@ test('license rows name each license, what it covers and when it starts', async 
       ['CC BY-NC 4.0', 'starts 2999-01-01'],
     ],
   );
+});
+
+test('a work exposes its ISSNs and ISBNs as trimmed lists, empty when absent', () => {
+  const work = normalizeWork({
+    DOI: '10.1234/x',
+    ISSN: [' 0307-5133 ', '', 7],
+    ISBN: ['9781617979491', '161797949X'],
+  });
+  assert.deepEqual(work.issn, ['0307-5133']);
+  assert.deepEqual(work.isbn, ['9781617979491', '161797949X']);
+  const bare = normalizeWork({ DOI: '10.1234/y' });
+  assert.deepEqual(bare.issn, []);
+  assert.deepEqual(bare.isbn, []);
+});
+
+test('people expose their given and family names as plain text', () => {
+  const work = normalizeWork({
+    DOI: '10.1234/z',
+    author: [{ given: 'Ada', family: 'Smith' }, { name: 'The Survey Team' }],
+    editor: [{ given: 'K.', family: 'Lee' }],
+  });
+  assert.equal(work.authors[0].given, 'Ada');
+  assert.equal(work.authors[0].family, 'Smith');
+  assert.equal(work.authors[1].given, '');
+  assert.equal(work.authors[1].family, '');
+  assert.equal(work.editors[0].family, 'Lee');
+});
+
+test('markup in a title or a name stays plain text', () => {
+  const work = normalizeWork({
+    DOI: '10.1234/h',
+    title: ['<img src=x onerror=alert(1)> A chapter'],
+    author: [{ given: '<b>Eve</b>', family: '<script>x</script>' }],
+  });
+  assert.doesNotMatch(work.title, /</);
+  assert.doesNotMatch(work.authors[0].given + work.authors[0].family, /</);
 });
