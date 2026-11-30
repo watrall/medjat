@@ -828,9 +828,13 @@ h1 {
 }
 .inspector-tabs {
   display: flex;
-  gap: var(--space-lg);
+  flex-wrap: wrap;
+  gap: var(--space-base);
   border-bottom: 1px solid var(--color-line);
   margin-bottom: var(--space-lg);
+}
+.inspector-tabs .inspector-tab {
+  white-space: nowrap;
 }
 .inspector-tab,
 .help-tab {
@@ -1451,10 +1455,6 @@ p {
   }
   .sort-control {
     justify-self: start;
-  }
-  .inspector-tabs {
-    gap: var(--space-base);
-    flex-wrap: wrap;
   }
   .collection-toolbar label {
     flex-basis: 100%;
@@ -2365,6 +2365,9 @@ html {
 @media (min-width: 1300px) {
   .workspace {
     grid-template-columns: 240px minmax(0, 1.2fr) minmax(345px, 0.9fr);
+  }
+  .workspace:not(.collection-view):has(> .refinements[hidden]) {
+    grid-template-columns: minmax(22rem, 1fr) minmax(0, 48rem);
   }
   .refinements > summary {
     min-height: 44px;
