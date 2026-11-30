@@ -55,9 +55,35 @@ export function createPlaceFinder({
     state.limit = STEP;
     update();
   };
+  const compactQuery = matchMedia(BREAKPOINTS.placesMobile);
+  const compact = () => compactQuery.matches;
+  const filterCount = el('span', { class: 'tab-count', hidden: true });
+  const filterToggle = el(
+    'button',
+    {
+      class: 'text-button place-filters-toggle',
+      type: 'button',
+      'aria-expanded': 'false',
+      'aria-controls': 'placeFilters',
+      onclick: () => {
+        const opening = filters.dataset.open !== 'true';
+        filters.dataset.open = String(opening);
+        filterToggle.setAttribute('aria-expanded', String(opening));
+      },
+    },
+    icon('chevron-down'),
+    'Filters',
+    filterCount,
+  );
+  const filters = el(
+    'div',
+    { class: 'place-finder-filters', id: 'placeFilters', 'data-open': 'false' },
+    selectFilter('placeType', 'Type', { '': 'Any type', ...types }, reset('type')),
+    selectFilter('placePeriod', 'Period', { '': 'Any period', ...periods }, reset('period')),
+  );
   const body = el(
     'div',
-    { class: 'place-finder-body', id: 'placeFinderBody' },
+    { class: 'place-finder-body' },
     el(
       'form',
       {
@@ -67,33 +93,62 @@ export function createPlaceFinder({
         onsubmit: (event) => event.preventDefault(),
       },
       el('label', { class: 'place-finder-query', for: 'placeSearch' }, 'Find a place', input),
-      selectFilter('placeType', 'Type', { '': 'Any type', ...types }, reset('type')),
-      selectFilter('placePeriod', 'Period', { '': 'Any period', ...periods }, reset('period')),
+      filterToggle,
+      filters,
     ),
     status,
     list,
     more,
   );
-  const compact = () => matchMedia(BREAKPOINTS.placesMobile).matches;
-  let open = !(compact() && getSelected());
+  const sheet = el(
+    'dialog',
+    { class: 'place-sheet', 'aria-labelledby': 'placeSheetTitle' },
+    el(
+      'div',
+      { class: 'place-sheet-frame' },
+      el(
+        'div',
+        { class: 'place-sheet-header' },
+        el('h2', { id: 'placeSheetTitle' }, 'Choose a place'),
+        el(
+          'button',
+          { class: 'text-button', type: 'button', onclick: () => sheet.close() },
+          'Close',
+        ),
+      ),
+    ),
+  );
+  const frame = sheet.firstChild;
+  sheet.addEventListener('click', (event) => {
+    if (event.target === sheet) sheet.close();
+  });
   const toggle = el('button', {
-    class: 'text-button place-finder-toggle',
+    class: 'place-finder-toggle',
     type: 'button',
-    'aria-controls': 'placeFinderBody',
+    'aria-haspopup': 'dialog',
     onclick: () => {
-      open = !open;
-      present();
-      if (open) input.focus();
+      sheet.showModal();
+      input.focus();
     },
   });
-  const element = el('div', { class: 'place-finder' }, toggle, body);
+  const element = el('div', { class: 'place-finder' }, toggle, sheet);
+  const mount = () => (compact() ? frame : element).append(body);
+  mount();
+  const choose = (id) => {
+    if (sheet.open) sheet.close();
+    onChoose(id);
+  };
+  compactQuery.addEventListener('change', () => {
+    if (sheet.open) sheet.close();
+    mount();
+    update();
+  });
   function present() {
     const place = sites.find((site) => site.id === getSelected());
-    element.dataset.open = String(open);
-    toggle.setAttribute('aria-expanded', String(open));
     toggle.replaceChildren(
       icon('search'),
-      place ? `Change place (now ${place.name})` : 'Find a place',
+      el('span', { class: 'place-finder-label' }, 'Place'),
+      el('span', { class: 'place-finder-value' }, place ? place.name : 'Choose a place'),
     );
   }
 
@@ -108,7 +163,7 @@ export function createPlaceFinder({
           type: 'button',
           'data-place-id': id,
           'aria-pressed': String(id === getSelected()),
-          onclick: () => onChoose(id),
+          onclick: () => choose(id),
         },
         el('span', { class: 'place-choice-name' }, name),
         meta && el('span', { class: 'place-choice-meta' }, meta),
@@ -152,10 +207,14 @@ export function createPlaceFinder({
     const focused = list.contains(document.activeElement)
       ? document.activeElement.dataset.placeId
       : null;
-    list.dataset.layout = paged ? 'rows' : 'chips';
+    const rows = paged || compact();
+    list.dataset.layout = rows ? 'rows' : 'chips';
+    const active = [state.type, state.period].filter(Boolean).length;
+    filterCount.hidden = !active;
+    filterCount.textContent = active;
     list.replaceChildren(
       ...(collection ? [choice('', 'All places')] : []),
-      ...shown.map((place) => choice(place.id, place.name, paged ? describe(place) : '')),
+      ...shown.map((place) => choice(place.id, place.name, rows ? describe(place) : '')),
     );
     if (focused !== null) list.querySelector(`[data-place-id="${CSS.escape(focused)}"]`)?.focus();
     status.textContent = statusText({ collection, searching, found, shown, saved });
@@ -172,7 +231,6 @@ export function createPlaceFinder({
       update();
     },
     select() {
-      if (compact() && getSelected()) open = false;
       present();
       for (const button of list.querySelectorAll('.place-choice'))
         button.setAttribute('aria-pressed', String(button.dataset.placeId === getSelected()));

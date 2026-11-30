@@ -525,3 +525,66 @@ test('a chosen place shows its live Pleiades record, and says so when Pleiades c
   await expect(page.locator('.place-record')).toContainText('could not be loaded');
   await expect(page.getByRole('heading', { name: 'Thebes', exact: true })).toBeVisible();
 });
+test('on a phone the place picker is one field that opens a sheet with search and filters', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stubCitations(page);
+  await page.route('https://api.crossref.org/**', (r) =>
+    r.fulfill({ json: { message: { items: [source], 'total-results': 1 } } }),
+  );
+  await page.goto('/?view=places');
+  const field = page.locator('.place-finder-toggle');
+  const sheet = page.locator('.place-sheet');
+  await expect(field).toContainText('Choose a place');
+  await expect(sheet).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await field.click();
+  await expect(sheet).toBeVisible();
+  await expect(page.locator('#placeSearch')).toBeFocused();
+  await expect(page.locator('.place-choice')).toHaveCount(25);
+  await expect(page.locator('#placeType')).toBeHidden();
+  const scrollers = await sheet.evaluate(
+    (node) =>
+      [...node.querySelectorAll('*')].filter(
+        (child) =>
+          child.scrollHeight > child.clientHeight + 1 &&
+          ['auto', 'scroll'].includes(getComputedStyle(child).overflowY),
+      ).length,
+  );
+  expect(scrollers).toBe(1);
+  await page.getByRole('button', { name: /^Filters/ }).click();
+  await page.locator('#placePeriod').selectOption('pharaonic');
+  await expect(page.locator('.place-filters-toggle .tab-count')).toHaveText('1');
+  await page.locator('#placePeriod').selectOption('');
+  await page.locator('#placeSearch').fill('karanis');
+  await choosePlace(page, '736932');
+  await expect(sheet).toBeHidden();
+  await expect(field).toContainText('Karanis');
+  await expect(page.getByRole('heading', { name: 'Karanis', exact: true })).toBeVisible();
+  await field.click();
+  await page.locator('#placeSearch').fill('');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(field).toBeFocused();
+});
+test('on a wide screen the place finder stays inline with no dialog around it', async ({
+  page,
+}) => {
+  await stubCitations(page);
+  await page.route('https://api.crossref.org/**', (r) =>
+    r.fulfill({ json: { message: { items: [source], 'total-results': 1 } } }),
+  );
+  await page.goto('/?view=places');
+  await expect(page.locator('.place-finder-toggle')).toBeHidden();
+  await expect(page.locator('.place-sheet #placeSearch')).toHaveCount(0);
+  await expect(page.locator('#placeSearch')).toBeVisible();
+  await expect(page.locator('#placeType')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('#placeSearch')).toBeHidden();
+  await page.locator('.place-finder-toggle').click();
+  await expect(page.locator('.place-sheet #placeSearch')).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.locator('.place-sheet')).toBeHidden();
+  await expect(page.locator('#placeSearch')).toBeVisible();
+});
