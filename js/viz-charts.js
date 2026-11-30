@@ -1,5 +1,5 @@
+import { FIELDS } from './coverage.js';
 import {
-  FIELDS,
   constellation,
   fingerprint,
   publisherTree,

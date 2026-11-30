@@ -541,6 +541,8 @@ test('on a phone the place picker is one field that opens a sheet with search an
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await field.click();
   await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveCSS('border-top-width', '0px');
+  await expect(sheet).toHaveCSS('padding-top', '0px');
   await expect(page.locator('#placeSearch')).toBeFocused();
   await expect(page.locator('.place-choice')).toHaveCount(25);
   await expect(page.locator('#placeType')).toBeHidden();
@@ -587,4 +589,32 @@ test('on a wide screen the place finder stays inline with no dialog around it', 
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(page.locator('.place-sheet')).toBeHidden();
   await expect(page.locator('#placeSearch')).toBeVisible();
+});
+
+test('on a phone the place field says All places while browsing the whole collection', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stubCitations(page);
+  await page.route('https://api.crossref.org/**', (r) =>
+    r.fulfill({ json: { message: { items: [source], 'total-results': 1 } } }),
+  );
+  await page.goto('/?view=places');
+  const field = page.locator('.place-finder-toggle');
+  await expect(field).toContainText('Choose a place');
+  await page.getByRole('button', { name: 'Your collection', exact: true }).click();
+  await expect(field).toContainText('All places');
+});
+
+test('on a tablet the place sheet stays a readable width and centered', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 900 });
+  await stubCitations(page);
+  await page.route('https://api.crossref.org/**', (r) =>
+    r.fulfill({ json: { message: { items: [source], 'total-results': 1 } } }),
+  );
+  await page.goto('/?view=places');
+  await page.locator('.place-finder-toggle').click();
+  const box = await page.locator('.place-sheet').boundingBox();
+  expect(box.width).toBeLessThanOrEqual(640);
+  expect(Math.abs(box.x + box.width / 2 - 384)).toBeLessThan(2);
 });

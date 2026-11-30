@@ -76,6 +76,29 @@ Crossref exposes metadata deposited for DOI-bearing research outputs. It is **no
 
 Approximate historical ranges follow the [Egypt Exploration Society chronology](https://www.ees.ac.uk/static/102ae8e9-31ea-432d-a8d7434e3c65917d/EES-Chronology-of-Egypt.pdf). Chronological conventions differ; this is one consistently attributed reference.
 
+## Wanted, but Crossref cannot support yet
+
+These are things Medjat would add if Crossref's data allowed it. They are listed so the limit is
+clear and so they can be revisited as Crossref changes.
+
+- **Contributor roles.** A standard list called CRediT describes what each person did on a work, for
+  example "data curation" or "writing, original draft". Crossref has added room for these roles in
+  its newest metadata format, but when checked on 2026-11-30 every one of 581 author entries in 200
+  recent records carried only the role "author". Medjat would show the roles under each author's
+  name as soon as records carry them.
+- **Searching by topic.** Crossref does not label most records with a subject, and has no label for
+  "ancient Egypt". Medjat searches by keywords and period terms instead, so it can miss relevant
+  work and include some that is off-topic.
+- **The place a work is about.** Crossref records carry no place information. Medjat looks for
+  place names in titles and abstracts and offers a match as a suggestion, never as proof.
+- **A count of relevant results.** Crossref counts every record that matches any one search word,
+  so the total runs far higher than the number of useful results. Medjat shows "10,000+" and says
+  why rather than presenting the total as a count of relevant work.
+- **Linking an award number to its grant.** Crossref now holds grant records, but only some awards
+  have one, and about a third of the award numbers in a small check were free text such as a prize
+  name, which cannot be looked up. Medjat shows the award as written and links to the grant
+  record only where Crossref has one for that funder and award.
+
 ## Data, storage, and privacy
 
 Searches go directly from the browser to Crossref. Requests identify the application contact through `mailto=admin@wunderkammer.dev`; there are no credentials in the frontend. The client caches recent responses in memory, cancels superseded searches, applies timeouts, and backs off on appropriate transient errors.
@@ -94,71 +117,73 @@ Open Library cover requests contain the deposited ISBN of the inspected book. Co
 
 Quicksand typography, Lucide icons, and the supplied papyrus mark define the interface. The layout moves from a refinement/list/inspector workspace on desktop to linked list and detail views on mobile.
 
-| Module                        | Responsibility                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------ |
-| `js/main.js`                  | Query state, view transitions, result rendering, and collection actions              |
-| `js/view-config.js`           | View labels and skip-link targets                                                    |
-| `js/breakpoints.js`           | Shared JavaScript media-query values                                                 |
-| `js/data.js`                  | Scholarly period presets, normalization, identifiers, and shareable query state      |
-| `js/crossref.js`              | API requests, cancellation, caching, retries, pagination, and citation negotiation   |
-| `js/result-row.js`            | Result row rendering and row-level actions                                           |
-| `js/search-status.js`         | Search notices, retry actions, and pagination footer                                 |
-| `js/inspector.js`             | Publication metadata, references, relationships, and citation views                  |
-| `js/explore-engine.js`        | Suggestion providers, strategy fallbacks, time limits, and the shared request budget |
-| `js/explore-providers.js`     | The kinds of suggestion and how each is found                                        |
-| `js/explore-datacite.js`      | Linked-dataset lookups in DataCite                                                   |
-| `js/explore-select.js`        | Removes what the reader has, merges duplicates, and picks the short list             |
-| `js/explore-view.js`          | The Suggestions tab and suggestion cards                                             |
-| `js/explore-state.js`         | Loading, caching and redrawing a record's suggestions for the inspector              |
-| `js/annotations.js`           | Note and tag limits and tag parsing for saved publications                           |
-| `js/citation-line.js`         | Author, year and source lines for result rows and plain-text citations               |
-| `js/facet-lists.js`           | Type, access and decade rows in the refinement rail                                  |
-| `js/facets.js`                | Crossref count requests behind the refinement rows                                   |
-| `js/filters.js`               | Reading and writing the refinement controls, and building Crossref filters           |
-| `js/help-dialog.js`           | The Search help dialog                                                               |
-| `js/history-list.js`          | Recent and kept search lists on the landing page                                     |
-| `js/landing-tiles.js`         | Landing page topic tiles and their selection                                         |
-| `js/notes-form.js`            | The notes and tags form for a saved publication                                      |
-| `js/opencitations.js`         | Citing-work lists and citation counts from OpenCitations                             |
-| `js/place-finder.js`          | Place search and selection controls in Places                                        |
-| `js/place-record.js`          | The Pleiades record disclosure for a place                                           |
-| `js/place-review-list.js`     | Publication list with inspect, assign, reset and classify actions for place review   |
-| `js/pleiades-record.js`       | Fetching and summarizing Pleiades place records                                      |
-| `js/search-fields.js`         | The search modes: all metadata, title, author, and so on                             |
-| `js/search-handoff.js`        | Moves search between the page and the masthead as it scrolls                         |
-| `js/search-history.js`        | Storage for recent and kept searches                                                 |
-| `js/search-toggle.js`         | The phone button that opens and closes the search tools                              |
-| `js/updates.js`               | Update and retraction notice labels and severity                                     |
-| `js/collection.js`            | Collection validation, legacy storage input, and import/backup format                |
-| `js/collection-store.js`      | Transactional browser persistence and cross-tab change notifications                 |
-| `js/collection-tools.js`      | Collection search, scoped export, selection feedback, and import                     |
-| `js/decision-keys.js`         | Persisted review and change key contracts                                            |
-| `js/session.js`               | Per-tab reading-position persistence                                                 |
-| `js/download.js`              | Shared text/blob download helper                                                     |
-| `js/export.js`                | Bibliography conversion, CSV, JSON, and downloads                                    |
-| `js/aggregates.js`            | Whole-query Crossref facet and metadata-presence summaries                           |
-| `js/visualize.js`             | The Visualize page: sections, section nav, data tables, and aggregate CSV            |
-| `js/viz-data.js`              | Pure functions that turn a ranked window into each chart's data                      |
-| `js/viz-charts.js`            | Chart definitions, sentences, and tooltips for the Visualize page                    |
-| `js/viz-palette.js`           | Reads the chart colour tokens for the chart library                                  |
-| `js/references.js`            | Pure reference overlap and provenance analysis                                       |
-| `js/research.js`              | Reference review, manual matching, and worker coordination                           |
-| `js/research-worker.js`       | Bounded local reference computation                                                  |
-| `js/research-store.js`        | Per-item review persistence and portable decisions                                   |
-| `js/place-data.js`            | Pleiades index, metadata mention evidence, and Crossref place queries                |
-| `js/place-search.js`          | Name, type and period search over the bundled place index                            |
-| `js/place-state.js`           | Applied Places URL parsing and serialization                                         |
-| `js/place-publication.js`     | Shared bibliographic identity for place research                                     |
-| `js/place-publication-row.js` | Place publication row rendering and collection actions                               |
-| `js/place-focus.js`           | Focus continuity for updating place research surfaces                                |
-| `js/place-map.js`             | Lazy-loaded Leaflet map, clustering, and geographic navigation                       |
-| `js/places.js`                | Linked place discovery, publication inspector, and return context                    |
-| `js/place-collection.js`      | Reviewed saved-place associations and scoped bibliography export                     |
-| `js/changes.js`               | Explicit saved-metadata comparison and acceptance                                    |
-| `js/covers.js`                | ISBN validation and attributed Open Library covers                                   |
-| `js/dom.js`                   | Text-safe DOM construction and shared interface helpers                              |
-| `css/tokens.css`              | Primitive and semantic design tokens                                                 |
-| `css/workspace.css`           | Components, layout, responsive behavior, and interaction states                      |
+| Module                        | Responsibility                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| `js/main.js`                  | Query state, view transitions, result rendering, and collection actions               |
+| `js/view-config.js`           | View labels and skip-link targets                                                     |
+| `js/breakpoints.js`           | Shared JavaScript media-query values                                                  |
+| `js/data.js`                  | Scholarly period presets, normalization, identifiers, and shareable query state       |
+| `js/crossref.js`              | API requests, cancellation, caching, retries, pagination, and citation negotiation    |
+| `js/result-row.js`            | Result row rendering and row-level actions                                            |
+| `js/search-status.js`         | Search notices, retry actions, and pagination footer                                  |
+| `js/inspector.js`             | Publication metadata, references, relationships, and citation views                   |
+| `js/explore-engine.js`        | Suggestion providers, strategy fallbacks, time limits, and the shared request budget  |
+| `js/explore-providers.js`     | The kinds of suggestion and how each is found                                         |
+| `js/explore-datacite.js`      | Linked-dataset lookups in DataCite                                                    |
+| `js/explore-select.js`        | Removes what the reader has, merges duplicates, and picks the short list              |
+| `js/explore-view.js`          | The Suggestions tab and suggestion cards                                              |
+| `js/explore-state.js`         | Loading, caching and redrawing a record's suggestions for the inspector               |
+| `js/annotations.js`           | Note and tag limits and tag parsing for saved publications                            |
+| `js/citation-line.js`         | Author, year and source lines for result rows and plain-text citations                |
+| `js/facet-lists.js`           | Type, access and decade rows in the refinement rail                                   |
+| `js/facets.js`                | Crossref count requests behind the refinement rows                                    |
+| `js/filters.js`               | Reading and writing the refinement controls, and building Crossref filters            |
+| `js/help-dialog.js`           | The Search help dialog                                                                |
+| `js/history-list.js`          | Recent and kept search lists on the landing page                                      |
+| `js/landing-tiles.js`         | Landing page topic tiles and their selection                                          |
+| `js/notes-form.js`            | The notes and tags form for a saved publication                                       |
+| `js/opencitations.js`         | Citing-work lists and citation counts from OpenCitations                              |
+| `js/place-finder.js`          | Place search and selection controls in Places                                         |
+| `js/place-record.js`          | The Pleiades record disclosure for a place                                            |
+| `js/place-review-list.js`     | Publication list with inspect, assign, reset and classify actions for place review    |
+| `js/pleiades-record.js`       | Fetching and summarizing Pleiades place records                                       |
+| `js/search-fields.js`         | The search modes: all metadata, title, author, and so on                              |
+| `js/search-handoff.js`        | Moves search between the page and the masthead as it scrolls                          |
+| `js/search-history.js`        | Storage for recent and kept searches                                                  |
+| `js/search-toggle.js`         | The phone button that opens and closes the search tools                               |
+| `js/updates.js`               | Update and retraction notice labels and severity                                      |
+| `js/collection.js`            | Collection validation, legacy storage input, and import/backup format                 |
+| `js/collection-store.js`      | Transactional browser persistence and cross-tab change notifications                  |
+| `js/collection-tools.js`      | Collection search, scoped export, selection feedback, and import                      |
+| `js/decision-keys.js`         | Persisted review and change key contracts                                             |
+| `js/session.js`               | Per-tab reading-position persistence                                                  |
+| `js/download.js`              | Shared text/blob download helper                                                      |
+| `js/export.js`                | Bibliography conversion, CSV, JSON, and downloads                                     |
+| `js/aggregates.js`            | Whole-query Crossref facet and metadata-presence summaries                            |
+| `js/visualize.js`             | The Visualize page: sections, section nav, data tables, and aggregate CSV             |
+| `js/viz-data.js`              | Pure functions that turn a ranked window into each chart's data                       |
+| `js/viz-charts.js`            | Chart definitions, sentences, and tooltips for the Visualize page                     |
+| `js/viz-palette.js`           | Reads the chart colour tokens for the chart library                                   |
+| `js/references.js`            | Pure reference overlap and provenance analysis                                        |
+| `js/research.js`              | Reference review, manual matching, and worker coordination                            |
+| `js/research-worker.js`       | Bounded local reference computation                                                   |
+| `js/research-store.js`        | Per-item review persistence and portable decisions                                    |
+| `js/place-data.js`            | Pleiades index, metadata mention evidence, and Crossref place queries                 |
+| `js/place-search.js`          | Name, type and period search over the bundled place index                             |
+| `js/place-state.js`           | Applied Places URL parsing and serialization                                          |
+| `js/place-publication.js`     | Shared bibliographic identity for place research                                      |
+| `js/place-publication-row.js` | Place publication row rendering and collection actions                                |
+| `js/place-focus.js`           | Focus continuity for updating place research surfaces                                 |
+| `js/place-map.js`             | Lazy-loaded Leaflet map, clustering, and geographic navigation                        |
+| `js/places.js`                | Linked place discovery, publication inspector, and return context                     |
+| `js/place-collection.js`      | Reviewed saved-place associations and scoped bibliography export                      |
+| `js/changes.js`               | Explicit saved-metadata comparison and acceptance                                     |
+| `js/coverage.js`              | The fields whose presence in a record is counted, shared by the record row and charts |
+| `js/coverage-strip.js`        | The row on Overview showing what the publisher supplied                               |
+| `js/covers.js`                | ISBN validation and attributed Open Library covers                                    |
+| `js/dom.js`                   | Text-safe DOM construction, shared interface helpers, and the outside-link style      |
+| `css/tokens.css`              | Primitive and semantic design tokens                                                  |
+| `css/workspace.css`           | Components, layout, responsive behavior, and interaction states                       |
 
 API-supplied text is rendered through DOM text nodes. Data is not embedded in inline event handlers. DOI, ORCID, ISBN, and external URL handling have explicit validation. Raw deposited records remain available for download.
 

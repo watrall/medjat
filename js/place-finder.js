@@ -100,25 +100,17 @@ export function createPlaceFinder({
     list,
     more,
   );
-  const sheet = el(
-    'dialog',
-    { class: 'place-sheet', 'aria-labelledby': 'placeSheetTitle' },
+  const frame = el(
+    'div',
+    { class: 'place-sheet-frame' },
     el(
       'div',
-      { class: 'place-sheet-frame' },
-      el(
-        'div',
-        { class: 'place-sheet-header' },
-        el('h2', { id: 'placeSheetTitle' }, 'Choose a place'),
-        el(
-          'button',
-          { class: 'text-button', type: 'button', onclick: () => sheet.close() },
-          'Close',
-        ),
-      ),
+      { class: 'place-sheet-header' },
+      el('h2', { id: 'placeSheetTitle' }, 'Choose a place'),
+      el('button', { class: 'text-button', type: 'button', onclick: () => sheet.close() }, 'Close'),
     ),
   );
-  const frame = sheet.firstChild;
+  const sheet = el('dialog', { class: 'place-sheet', 'aria-labelledby': 'placeSheetTitle' }, frame);
   sheet.addEventListener('click', (event) => {
     if (event.target === sheet) sheet.close();
   });
@@ -143,12 +135,13 @@ export function createPlaceFinder({
     mount();
     update();
   });
+  const emptyValue = () => (getMode() === 'collection' ? 'All places' : 'Choose a place');
   function present() {
     const place = sites.find((site) => site.id === getSelected());
     toggle.replaceChildren(
       icon('search'),
       el('span', { class: 'place-finder-label' }, 'Place'),
-      el('span', { class: 'place-finder-value' }, place ? place.name : 'Choose a place'),
+      el('span', { class: 'place-finder-value' }, place ? place.name : emptyValue()),
     );
   }
 

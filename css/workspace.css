@@ -608,6 +608,91 @@ h1 {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.detail-panel {
+  container-type: inline-size;
+}
+.outbound-end {
+  white-space: nowrap;
+}
+.outbound .icon {
+  width: 0.8em;
+  height: 0.8em;
+  margin-inline-start: 0.25em;
+  vertical-align: -0.05em;
+}
+.name-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
+  font-size: var(--text-label);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.name-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-sm);
+}
+.name-list li > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.search-link .icon {
+  width: 0.85em;
+  height: 0.85em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.1em;
+}
+.name-detail {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 0 var(--space-sm);
+  color: var(--color-secondary);
+  font-size: var(--text-caption);
+}
+.coverage-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-sm);
+  margin: var(--space-base) 0;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-subtle);
+  list-style: none;
+}
+.coverage-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-ink);
+  font-size: var(--text-caption);
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.coverage-item .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--color-success);
+  stroke-width: 2.5;
+}
+.coverage-item.is-missing,
+.coverage-item.is-missing .icon {
+  color: var(--color-muted);
+}
+.coverage-item.is-missing .icon {
+  stroke-width: 2;
+}
+@container (max-width: 419px) {
+  .coverage-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.25rem), 1fr));
+    gap: 0 var(--space-sm);
+  }
+}
 .metadata-badges {
   display: flex;
   gap: var(--space-md);
@@ -2961,6 +3046,13 @@ html:has(.place-sheet:modal) {
     background: var(--color-surface);
     color: var(--color-ink);
     text-align: start;
+    transition: background var(--duration-fast) var(--ease-out);
+  }
+  .place-finder-toggle:hover {
+    background: var(--color-subtle);
+  }
+  .place-finder-toggle:active {
+    background: var(--color-line);
   }
   .place-finder-label {
     color: var(--color-muted);
@@ -2975,11 +3067,24 @@ html:has(.place-sheet:modal) {
     font-size: var(--text-label);
     font-weight: 600;
   }
+  .place-sheet {
+    transform: translateY(100%);
+    transition:
+      transform var(--duration-slow) var(--ease-out),
+      display var(--duration-slow) allow-discrete,
+      overlay var(--duration-slow) allow-discrete;
+  }
   .place-sheet:modal {
+    transform: none;
     position: fixed;
     inset: auto 0 0;
-    inline-size: 100%;
+    inline-size: min(100%, 40rem);
     block-size: min(92dvh, 100%);
+    max-block-size: none;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    color: var(--color-ink);
     border-radius: var(--radius-base) var(--radius-base) 0 0;
     background: var(--color-surface);
     box-shadow: var(--shadow-raised);
@@ -2987,6 +3092,22 @@ html:has(.place-sheet:modal) {
   }
   .place-sheet::backdrop {
     background: oklch(24% 0.03 330 / 0.45);
+    opacity: 0;
+    transition:
+      opacity var(--duration-slow) var(--ease-out),
+      display var(--duration-slow) allow-discrete,
+      overlay var(--duration-slow) allow-discrete;
+  }
+  .place-sheet:modal::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .place-sheet:modal {
+      transform: translateY(100%);
+    }
+    .place-sheet:modal::backdrop {
+      opacity: 0;
+    }
   }
   .place-sheet-frame {
     display: flex;
@@ -3034,6 +3155,12 @@ html:has(.place-sheet:modal) {
     min-block-size: 44px;
     align-items: center;
     gap: var(--space-xs);
+  }
+  .place-filters-toggle .icon {
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+  .place-filters-toggle[aria-expanded='true'] .icon {
+    transform: rotate(180deg);
   }
   .place-finder-results,
   .place-finder-results[data-layout='rows'] {

@@ -43,7 +43,7 @@ import { createSearchToggle } from './search-toggle.js';
 import { createHelpDialog } from './help-dialog.js';
 import { SEARCH_FIELDS, isFieldSearch, searchField } from './search-fields.js';
 import { BREAKPOINTS } from './breakpoints.js';
-import { el, icon, emptyState, notify, skeletons } from './dom.js';
+import { el, icon, emptyState, isPlainClick, notify, skeletons } from './dom.js';
 import { explore } from './explore-engine.js';
 import { DEFAULT_PROVIDERS } from './explore-providers.js';
 
@@ -392,6 +392,10 @@ const inspector = createInspector($('inspector'), {
         focus: true,
       },
     });
+  },
+  onSearchField: (field, text) => {
+    $('research').classList.remove('mobile-detail-open');
+    startSearch(readQuery(new URLSearchParams({ q: text, field }).toString()));
   },
   getAnnotation: (id) => annotationFor(researchData(), id),
   onAnnotate(id, value) {
@@ -1185,16 +1189,7 @@ const startLandingSearch = (q) =>
   startSearch(readQuery(new URLSearchParams({ q, context: '0' }).toString()));
 $('landing').addEventListener('click', (event) => {
   const tile = event.target.closest('.research-tile');
-  if (
-    !tile ||
-    event.defaultPrevented ||
-    event.button ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.altKey ||
-    event.shiftKey
-  )
-    return;
+  if (!tile || !isPlainClick(event)) return;
   event.preventDefault();
   history.replaceState({ ...history.state, landingTile: tile.id, landingDraft: state.draft }, '');
   startLandingSearch(new URL(tile.href).searchParams.get('q'));

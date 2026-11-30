@@ -28,6 +28,7 @@ const names = [
   'chevron-down',
   'chevron-up',
   'quote',
+  'check',
 ];
 const symbols = await Promise.all(
   names.map(async (name) => {

@@ -135,6 +135,12 @@ function safeURL(value) {
   }
 }
 
+export function rorURL(ids) {
+  const entry = array(ids).find((id) => String(id?.['id-type']).toUpperCase() === 'ROR');
+  const match = /^https?:\/\/ror\.org\/([0-9a-z]{9})$/i.exec(String(entry?.id ?? '').trim());
+  return match ? `https://ror.org/${match[1].toLowerCase()}` : '';
+}
+
 export function orcidURL(value) {
   if (typeof value !== 'string') return '';
   const id = value
@@ -198,9 +204,12 @@ export function normalizeWork(raw) {
     family: plainText(a.family),
     orcid: orcidURL(a.ORCID),
     orcidAuthenticated: Boolean(orcidURL(a.ORCID)) && a['authenticated-orcid'] === true,
-    affiliations: array(a.affiliation)
-      .map((a) => plainText(a?.name))
-      .filter(Boolean),
+    institutions: array(a.affiliation)
+      .map((institution) => ({
+        name: plainText(institution?.name),
+        ror: rorURL(institution?.id),
+      }))
+      .filter((institution) => institution.name),
   });
   const authors = array(raw.author)
     .filter((a) => a && typeof a === 'object')
@@ -302,6 +311,17 @@ export function licenseLabel(url) {
 
 export const participationReportURL = (work) =>
   work.member ? `https://www.crossref.org/members/prep/${work.member}/` : '';
+
+export function institutionsOf(work) {
+  const found = new Map();
+  for (const author of work.authors)
+    for (const institution of author.institutions)
+      if (!found.has(institution.name) || (!found.get(institution.name).ror && institution.ror))
+        found.set(institution.name, institution);
+  return [...found.values()];
+}
+
+export const fieldSearchURL = (field, text) => `./?${queryString({ q: text, field })}`;
 
 export function authorLine(work, max = 3) {
   const names = (people) =>

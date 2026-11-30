@@ -2,17 +2,21 @@ import {
   authorLine,
   displayTitle,
   doiURL,
+  fieldSearchURL,
+  institutionsOf,
   normalizeDOI,
   normalizeWork,
   licenseRows,
   openAccess,
   participationReportURL,
   plainText,
+  rorURL,
 } from './data.js';
 import {
   BOOK_CHAPTER_LIMIT,
   CITATION_STYLES,
   findCitationMatches,
+  findGrant,
   getBookChapters,
   getCitation,
   getWork,
@@ -22,9 +26,20 @@ import {
 import { getCitingDOIs } from './opencitations.js';
 import { createExplore } from './explore-state.js';
 import { citationLine, nameSeparator } from './citation-line.js';
-import { el, icon, externalLink, emptyState, helpLink, notify, nameWithOrcid } from './dom.js';
+import {
+  el,
+  icon,
+  externalLink,
+  isPlainClick,
+  outboundLink,
+  emptyState,
+  helpLink,
+  notify,
+  nameWithOrcid,
+} from './dom.js';
 import { downloadText } from './download.js';
 import { createCover } from './covers.js';
+import { coverageStrip } from './coverage-strip.js';
 import { loadGazetteer, placesForWork } from './place-data.js';
 import { createNotesForm } from './notes-form.js';
 import {
@@ -35,6 +50,7 @@ import {
   updateSeverity,
 } from './updates.js';
 
+const GRANT_LOOKUPS = 3;
 const CITED_BY_NOTE =
   'Crossref counts only citations from works whose publishers supplied reference lists, so the count is a minimum. It gives only a count, not the citations themselves, so they are looked up in OpenCitations.';
 const RELATION_LABELS = {
@@ -65,6 +81,7 @@ export function createInspector(
     getAnnotation,
     onAnnotate,
     onPlace,
+    onSearchField,
     onChange = () => {},
     onNavigate = () => {},
     isSaved = () => false,
@@ -111,6 +128,7 @@ export function createInspector(
       onSave,
       onChange,
     });
+  const grants = new Map();
   let sites = [],
     sitesRequested = false,
     focusAfterSites = null;
@@ -345,7 +363,7 @@ export function createInspector(
               icon('book-open-text'),
               'Open access',
             ),
-            externalLink(access.label, access.url),
+            outboundLink(access.label, access.url),
           ),
         work.citedBy !== null &&
           el(
@@ -379,6 +397,7 @@ export function createInspector(
     const banner = updateBanner();
     if (banner) root.append(banner);
     const content = el('div', {
+      class: 'detail-panel',
       id: `${citationStyleId}-panel`,
       role: 'tabpanel',
       'aria-labelledby': `${citationStyleId}-tab-${tab}`,
@@ -553,8 +572,54 @@ export function createInspector(
       ),
     );
   }
+  const grantKey = (doi, award) => `${doi}|${award}`;
+  const grantLink = (grant, award) =>
+    outboundLink('Grant record', grant.url, {
+      title: grant.title,
+      'aria-label': `Grant record for award ${award}`,
+    });
+  function loadGrants(funders) {
+    const target = work.id;
+    const pairs = funders
+      .flatMap(({ doi, awards }) => awards.map((award) => [doi, award]))
+      .filter(([doi]) => doi)
+      .slice(0, GRANT_LOOKUPS);
+    for (const [doi, award] of pairs) {
+      const key = grantKey(doi, award);
+      if (grants.has(key)) continue;
+      grants.set(key, null);
+      findGrant(doi, award)
+        .then((grant) => {
+          if (!grant) return;
+          grants.set(key, grant);
+          if (work?.id !== target) return;
+          const slot = root.querySelector(`[data-grant="${CSS.escape(key)}"]`);
+          if (slot && !slot.querySelector('.outbound')) slot.append(grantLink(grant, award));
+        })
+        .catch(() => {});
+    }
+  }
+  function searchLink(field, text, what) {
+    if (!onSearchField) return text;
+    return el(
+      'a',
+      {
+        class: 'search-link',
+        href: fieldSearchURL(field, text),
+        title: `Search Crossref for ${what}`,
+        onclick: (event) => {
+          if (!isPlainClick(event)) return;
+          event.preventDefault();
+          onSearchField(field, text);
+        },
+      },
+      icon('search'),
+      text,
+    );
+  }
   function overview(container) {
     loadSites();
+    container.append(coverageStrip(work));
     const mentions = onPlace ? placesForWork(work, sites) : [];
     if (mentions.length) {
       const links = (matches) =>
@@ -596,7 +661,7 @@ export function createInspector(
           'p',
           { class: 'scope-note' },
           'Names in the title or abstract match place records in ',
-          externalLink('Pleiades', 'https://pleiades.stoa.org/'),
+          outboundLink('Pleiades', 'https://pleiades.stoa.org/'),
           '. Open a place to see the context and explore related Crossref publications.',
         ),
         shared.length > 0 &&
@@ -640,7 +705,7 @@ export function createInspector(
       ),
     );
     const fields = [
-      ['DOI', externalLink(`https://doi.org/${work.doi}`, doiURL(work.doi))],
+      ['DOI', outboundLink(`https://doi.org/${work.doi}`, doiURL(work.doi))],
       ['Type', work.typeLabel],
       ['Published', work.year || 'Date not supplied'],
       [
@@ -649,7 +714,7 @@ export function createInspector(
           work.publisher || 'Not supplied',
           participationReportURL(work) && [
             ' · ',
-            externalLink('Participation Report', participationReportURL(work), {
+            outboundLink('Participation Report', participationReportURL(work), {
               'aria-label': `Crossref Participation Report for ${work.publisher || 'this member'}`,
             }),
           ],
@@ -662,24 +727,59 @@ export function createInspector(
     const dl = el('dl', { class: 'metadata-list' });
     for (const [key, value] of fields) dl.append(el('dt', {}, key), el('dd', {}, value));
     container.append(section('Publication record', dl));
-    const affiliations = [...new Set(work.authors.flatMap((a) => a.affiliations))];
-    if (affiliations.length)
-      container.append(section('Author affiliations', el('p', {}, affiliations.join('; '))));
-    if (work.funders.length)
+    const institutions = institutionsOf(work);
+    if (institutions.length)
+      container.append(
+        section(
+          'Author affiliations',
+          el(
+            'ul',
+            { class: 'name-list' },
+            institutions.map(({ name, ror }) =>
+              el(
+                'li',
+                {},
+                searchLink('affiliation', name, `work by authors at ${name}`),
+                ror && outboundLink('ror.org', ror, { 'aria-label': `${name} on ror.org` }),
+              ),
+            ),
+          ),
+        ),
+      );
+    const funders = work.funders
+      .map((funder) => ({
+        name: plainText(funder?.name),
+        doi: normalizeDOI(funder?.DOI),
+        awards: Array.isArray(funder?.award) ? funder.award.map(plainText).filter(Boolean) : [],
+        ror: rorURL(funder?.id),
+      }))
+      .filter((funder) => funder.name || funder.awards.length);
+    loadGrants(funders);
+    if (funders.length)
       container.append(
         section(
           'Funding supplied',
           el(
-            'p',
-            {},
-            work.funders
-              .map((f) =>
-                [plainText(f.name), Array.isArray(f.award) ? f.award.map(plainText).join(', ') : '']
-                  .filter(Boolean)
-                  .join(' · '),
-              )
-              .filter(Boolean)
-              .join('; '),
+            'ul',
+            { class: 'name-list' },
+            funders.map(({ name, doi, awards, ror }) =>
+              el(
+                'li',
+                {},
+                name && searchLink('funder', name, `work funded by ${name}`),
+                name && ror && outboundLink('ror.org', ror, { 'aria-label': `${name} on ror.org` }),
+                awards.map((award) => {
+                  const key = grantKey(doi, award);
+                  const grant = grants.get(key);
+                  return el(
+                    'span',
+                    { class: 'name-detail', 'data-grant': key },
+                    `Award ${award}`,
+                    grant && grantLink(grant, award),
+                  );
+                }),
+              ),
+            ),
           ),
         ),
       );
@@ -696,7 +796,7 @@ export function createInspector(
               el(
                 'li',
                 {},
-                externalLink(license.label, license.url),
+                outboundLink(license.label, license.url),
                 license.detail && el('span', { class: 'license-detail' }, `, ${license.detail}`),
               ),
             ),
@@ -876,7 +976,7 @@ export function createInspector(
               : el(
                   'p',
                   { class: 'record-citation' },
-                  externalLink(doi, doiURL(doi)),
+                  outboundLink(doi, doiURL(doi)),
                   ` ${relatedNote()}`,
                 ),
           );
@@ -1020,7 +1120,7 @@ export function createInspector(
       'p',
       { class: 'source-credit' },
       'Citations provided by ',
-      externalLink('OpenCitations', 'https://opencitations.net'),
+      outboundLink('OpenCitations', 'https://opencitations.net'),
       '.',
     );
   }
@@ -1105,7 +1205,7 @@ export function createInspector(
               : el(
                   'p',
                   { class: 'record-citation' },
-                  externalLink(doi, doiURL(doi)),
+                  outboundLink(doi, doiURL(doi)),
                   citers.works ? ' Details not available from Crossref.' : ' Loading details…',
                 ),
           );
@@ -1183,7 +1283,7 @@ export function createInspector(
                   },
                   'View reference',
                 ),
-                el('small', {}, externalLink(`https://doi.org/${doi}`, doiURL(doi))),
+                el('small', {}, outboundLink(`https://doi.org/${doi}`, doiURL(doi))),
               ),
           ),
         );

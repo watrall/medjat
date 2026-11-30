@@ -1313,6 +1313,7 @@ test('immediate filters retain pending text and dates, and every filter can be r
   await page.locator('#searchInput').fill('Unsubmitted topic');
   await page.locator('#yearRefinement > summary').click();
   await page.locator('#yearFrom').fill('2000');
+  await page.getByRole('button', { name: /^Show all \d+ Publication type filters$/ }).click();
   await page.getByRole('radio', { name: 'Book', exact: true }).check();
   await expect.poll(() => requests.at(-1).searchParams.get('filter')).toBe('type:book');
   await expect(page.locator('#searchInput')).toHaveValue('Unsubmitted topic');
@@ -1624,6 +1625,7 @@ test('workspace tabs restore each reading position and Collection can map its sa
 
 test('the landing stays idle and thematic tiles submit their exact titles', async ({ page }) => {
   const requests = await fixtures(page);
+  const searches = () => requests.filter((url) => !url.searchParams.has('facet'));
   await page.goto('/');
   const tiles = page.getByRole('link').and(page.locator('.research-tile'));
   const search = page.locator('#searchInput');
@@ -1705,8 +1707,8 @@ test('the landing stays idle and thematic tiles submit their exact titles', asyn
   await expect(search).toHaveValue('Hierakonpolis and the Predynastic elite cemetery');
   await expect(page.locator('#resultsTitle')).toBeFocused();
   await expect(page.locator('.result-row')).toHaveCount(25);
-  expect(requests).toHaveLength(1);
-  expect(requests[0].searchParams.get('query.bibliographic')).toBe(
+  expect(searches()).toHaveLength(1);
+  expect(searches()[0].searchParams.get('query.bibliographic')).toBe(
     'Hierakonpolis and the Predynastic elite cemetery',
   );
   const narrower = page.getByRole('button', { name: 'Search just Hierakonpolis' });
@@ -1717,19 +1719,19 @@ test('the landing stays idle and thematic tiles submit their exact titles', asyn
   await narrower.click();
   await expect(page).toHaveURL(/q=Hierakonpolis&/);
   await expect(page.locator('#scopeNote')).toContainText('Results for “Hierakonpolis”');
-  expect(requests.at(-1).searchParams.get('query.bibliographic')).toBe('Hierakonpolis');
+  expect(searches().at(-1).searchParams.get('query.bibliographic')).toBe('Hierakonpolis');
   await page.goBack();
   await expect(page.locator('#scopeNote')).toContainText(
     'Results for “Hierakonpolis and the Predynastic elite cemetery”',
   );
   await expect(narrower).toBeVisible();
-  const beforeLanding = requests.length;
+  const beforeLanding = searches().length;
   await page.goBack();
   await expect(first).toBeFocused();
   await expect(results).toBeHidden();
   await expect(search).toHaveValue('Petrie');
   await expect(page.locator('#searchField')).toHaveValue('author');
-  expect(requests).toHaveLength(beforeLanding);
+  expect(searches()).toHaveLength(beforeLanding);
 });
 
 test('a direct record URL retrieves only the requested DOI', async ({ page }) => {

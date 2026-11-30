@@ -1,4 +1,4 @@
-import { PERIODS, normalizeDOI, normalizeWork, parseUpdates } from './data.js';
+import { PERIODS, doiURL, normalizeDOI, normalizeWork, parseUpdates, plainText } from './data.js';
 import { queryFilters } from './filters.js';
 import { isFieldSearch, searchField } from './search-fields.js';
 
@@ -359,6 +359,25 @@ export async function getWork(doi, options = {}) {
     options,
   );
   return normalizeWork(response.body.message);
+}
+
+const AWARD_NUMBER = /^[A-Za-z0-9][A-Za-z0-9._/-]{2,59}$/;
+
+export async function findGrant(funderDOI, award, options = {}) {
+  const funder = normalizeDOI(funderDOI);
+  if (!funder || !AWARD_NUMBER.test(award)) return null;
+  const params = new URLSearchParams({
+    filter: `award.number:${award},award.funder:${funder},type:grant`,
+    rows: '1',
+    mailto: CONTACT,
+  });
+  const response = await request(`${API}/works?${params}`, { priority: 'background', ...options });
+  const item = response.body?.message?.items?.[0];
+  const doi = normalizeDOI(item?.DOI);
+  if (item?.type !== 'grant' || !doi) return null;
+  if (plainText(item.award).toLowerCase() !== award.toLowerCase()) return null;
+  const title = plainText(item.project?.[0]?.title);
+  return { url: doiURL(doi), title };
 }
 
 export const CITATION_STYLES = [

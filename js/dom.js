@@ -25,6 +25,24 @@ export function icon(name) {
 export function externalLink(label, href, attrs = {}) {
   return el('a', { href, target: '_blank', rel: 'noopener noreferrer', ...attrs }, label);
 }
+export const isPlainClick = (event) =>
+  !event.defaultPrevented &&
+  !event.button &&
+  !event.metaKey &&
+  !event.ctrlKey &&
+  !event.altKey &&
+  !event.shiftKey;
+export function outboundLink(label, href, attrs = {}) {
+  const characters = [...String(label ?? '')];
+  return externalLink(
+    [
+      characters.slice(0, -1).join(''),
+      el('span', { class: 'outbound-end' }, characters.at(-1), icon('external-link')),
+    ],
+    href,
+    { ...attrs, class: ['outbound', attrs.class].filter(Boolean).join(' ') },
+  );
+}
 const ORCID_PREFIX = 'https://orcid.org/';
 const ORCID_ICONS = {
   authenticated: 'assets/orcid/orcid-id.svg',

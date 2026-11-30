@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  fieldSearchURL,
+  institutionsOf,
   licenseLabel,
   licenseRows,
   normalizeWork,
@@ -10,8 +12,9 @@ import {
   plainText,
   readQuery,
   queryString,
+  rorURL,
 } from '../js/data.js';
-import { buildSearchURL, searchWorks, request } from '../js/crossref.js';
+import { buildSearchURL, findGrant, searchWorks, request } from '../js/crossref.js';
 import { SEARCH_FIELDS, searchField } from '../js/search-fields.js';
 
 const raw = {
@@ -641,4 +644,101 @@ test('markup in a title or a name stays plain text', () => {
   });
   assert.doesNotMatch(work.title, /</);
   assert.doesNotMatch(work.authors[0].given + work.authors[0].family, /</);
+});
+
+test('ROR identifiers are accepted only in their real form', () => {
+  const ror = (id, type = 'ROR') => rorURL([{ id, 'id-type': type }]);
+  assert.equal(ror('https://ror.org/013meh722'), 'https://ror.org/013meh722');
+  assert.equal(ror('https://ROR.org/013MEH722'), 'https://ror.org/013meh722');
+  assert.equal(ror('https://ror.org/013meh722', 'ISNI'), '');
+  assert.equal(ror('https://example.com/013meh722'), '');
+  assert.equal(ror('javascript:alert(1)'), '');
+  assert.equal(ror('https://ror.org/short'), '');
+  assert.equal(rorURL(undefined), '');
+});
+
+test('institutions keep their ROR link and are listed once', () => {
+  const work = normalizeWork({
+    ...raw,
+    author: [
+      { family: 'A', affiliation: [{ name: 'University of Oxford' }] },
+      {
+        family: 'B',
+        affiliation: [
+          {
+            name: 'University of Oxford',
+            id: [{ id: 'https://ror.org/052gg0110', 'id-type': 'ROR' }],
+          },
+          { name: '' },
+          { name: 'British Museum' },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(institutionsOf(work), [
+    { name: 'University of Oxford', ror: 'https://ror.org/052gg0110' },
+    { name: 'British Museum', ror: '' },
+  ]);
+});
+
+test('a field search link is a plain address that restores the same search', () => {
+  const url = fieldSearchURL('funder', 'Arts & Humanities Research Council');
+  const query = readQuery(url.slice(2));
+  assert.equal(query.q, 'Arts & Humanities Research Council');
+  assert.equal(query.field, 'funder');
+});
+
+test('a grant record is found only for a clean award number and a known funder', async () => {
+  const asked = [];
+  const grant = {
+    DOI: '10.55776/P37291',
+    type: 'grant',
+    award: 'P37291',
+    project: [{ title: 'Parsing <i>metabolic</i> mechanisms' }],
+  };
+  const fetcher = async (url) => {
+    asked.push(new URL(url).searchParams.get('filter'));
+    return new Response(JSON.stringify({ message: { items: [grant] } }));
+  };
+  const found = await findGrant('10.13039/501100002428', 'P37291', { fetcher, fresh: true });
+  assert.equal(found.url, 'https://doi.org/10.55776/p37291');
+  assert.equal(found.title, 'Parsing metabolic mechanisms');
+  assert.deepEqual(asked, ['award.number:P37291,award.funder:10.13039/501100002428,type:grant']);
+  for (const [funder, award] of [
+    ['', 'P37291'],
+    ['not a doi', 'P37291'],
+    ['10.13039/501100002428', 'Philip Leverhulme Prize'],
+    ['10.13039/501100002428', 'A,B'],
+    ['10.13039/501100002428', 'x:1'],
+    ['10.13039/501100002428', ''],
+  ])
+    assert.equal(
+      await findGrant(funder, award, { fetcher, fresh: true }),
+      null,
+      `${funder} ${award}`,
+    );
+  assert.equal(asked.length, 1);
+});
+
+test('a grant record for a different award is never linked', async () => {
+  const fetcher = async () =>
+    new Response(
+      JSON.stringify({
+        message: { items: [{ DOI: '10.55776/P99999', type: 'grant', award: 'P99999' }] },
+      }),
+    );
+  assert.equal(await findGrant('10.13039/501100002428', 'P37291', { fetcher, fresh: true }), null);
+});
+
+test('a result that is not a grant record is never treated as one', async () => {
+  const fetcher = async () =>
+    new Response(
+      JSON.stringify({ message: { items: [{ DOI: '10.1234/paper', type: 'journal-article' }] } }),
+    );
+  assert.equal(await findGrant('10.13039/501100002428', 'P37291', { fetcher, fresh: true }), null);
+  const none = async () => new Response(JSON.stringify({ message: { items: [] } }));
+  assert.equal(
+    await findGrant('10.13039/501100002428', 'P37291', { fetcher: none, fresh: true }),
+    null,
+  );
 });
