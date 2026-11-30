@@ -1,4 +1,3 @@
-import { BREAKPOINTS } from './breakpoints.js';
 import { el, icon } from './dom.js';
 import { searchPlaces } from './place-search.js';
 
@@ -55,8 +54,6 @@ export function createPlaceFinder({
     state.limit = STEP;
     update();
   };
-  const compactQuery = matchMedia(BREAKPOINTS.placesMobile);
-  const compact = () => compactQuery.matches;
   const filterCount = el('span', { class: 'tab-count', hidden: true });
   const filterToggle = el(
     'button',
@@ -109,6 +106,7 @@ export function createPlaceFinder({
       el('h2', { id: 'placeSheetTitle' }, 'Choose a place'),
       el('button', { class: 'text-button', type: 'button', onclick: () => sheet.close() }, 'Close'),
     ),
+    body,
   );
   const sheet = el('dialog', { class: 'place-sheet', 'aria-labelledby': 'placeSheetTitle' }, frame);
   sheet.addEventListener('click', (event) => {
@@ -124,17 +122,10 @@ export function createPlaceFinder({
     },
   });
   const element = el('div', { class: 'place-finder' }, toggle, sheet);
-  const mount = () => (compact() ? frame : element).append(body);
-  mount();
   const choose = (id) => {
     if (sheet.open) sheet.close();
     onChoose(id);
   };
-  compactQuery.addEventListener('change', () => {
-    if (sheet.open) sheet.close();
-    mount();
-    update();
-  });
   const emptyValue = () => (getMode() === 'collection' ? 'All places' : 'Choose a place');
   function present() {
     const place = sites.find((site) => site.id === getSelected());
@@ -200,14 +191,12 @@ export function createPlaceFinder({
     const focused = list.contains(document.activeElement)
       ? document.activeElement.dataset.placeId
       : null;
-    const rows = paged || compact();
-    list.dataset.layout = rows ? 'rows' : 'chips';
     const active = [state.type, state.period].filter(Boolean).length;
     filterCount.hidden = !active;
     filterCount.textContent = active;
     list.replaceChildren(
       ...(collection ? [choice('', 'All places')] : []),
-      ...shown.map((place) => choice(place.id, place.name, rows ? describe(place) : '')),
+      ...shown.map((place) => choice(place.id, place.name, describe(place))),
     );
     if (focused !== null) list.querySelector(`[data-place-id="${CSS.escape(focused)}"]`)?.focus();
     status.textContent = statusText({ collection, searching, found, shown, saved });

@@ -42,8 +42,15 @@ test('every missing item is marked as not supplied, visibly and for screen reade
 }) => {
   await open(page, bare);
   await expect(page.locator('.coverage-item.is-missing')).toHaveCount(5);
-  await expect(items(page).first()).toHaveAttribute('title', /not supplied by the publisher/);
-  await expect(page.locator('.coverage-strip .sr-only').first()).toHaveText(': not supplied');
+  const note = items(page).first().locator('.coverage-note');
+  await expect(note).toHaveText('Not supplied by the publisher');
+  await expect(note).toHaveCSS('opacity', '0');
+  await items(page).first().hover();
+  await expect(note).toHaveCSS('opacity', '1');
+  const strip = await page.locator('.coverage-strip').boundingBox();
+  const shown = await note.boundingBox();
+  expect(shown.x).toBeGreaterThanOrEqual(strip.x - 1);
+  expect(shown.x + shown.width).toBeLessThanOrEqual(strip.x + strip.width + 1);
 });
 
 test('supplied and missing items differ in mark and color, not just shade', async ({ page }) => {
@@ -68,17 +75,28 @@ test('the strip is one tidy row that stays out of the other tabs', async ({ page
   await expect(page.locator('.coverage-strip')).toHaveCount(0);
 });
 
-test('in the narrower two-column layout the strip splits 3 plus 2, never 4 plus 1', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1024, height: 900 });
-  await open(page, rich);
-  const rows = await items(page).evaluateAll((nodes) => {
-    const tops = nodes.map((node) => Math.round(node.getBoundingClientRect().top));
-    return [...new Set(tops)].map((top) => tops.filter((value) => value === top).length);
+for (const [width, expected] of [
+  [1100, [3, 2]],
+  [1024, [3, 2]],
+  [390, [3, 2]],
+  [375, [3, 2]],
+  [320, [2, 2, 1]],
+]) {
+  test(`at ${width}px the strip splits ${expected.join(' above ')}, never leaving one stranded`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await stubExplore(page, { seed: rich.DOI, records: { [rich.DOI]: rich } });
+    await page.goto(`/?q=${encodeURIComponent(rich.DOI)}`);
+    if (width < 1000) await page.locator('.result-open').first().click();
+    await expect(page.locator('.coverage-strip')).toBeVisible();
+    const rows = await items(page).evaluateAll((nodes) => {
+      const tops = nodes.map((node) => Math.round(node.getBoundingClientRect().top));
+      return [...new Set(tops)].map((top) => tops.filter((value) => value === top).length);
+    });
+    expect(rows).toEqual(expected);
   });
-  expect(rows).toEqual([3, 2]);
-});
+}
 
 for (const width of [390, 320]) {
   test(`the strip fits a ${width}px phone without clipping`, async ({ page }) => {
@@ -103,6 +121,18 @@ test('the strip reflows at 200% text on a 320px phone without sideways scrolling
   await page.setViewportSize({ width: 320, height: 844 });
   await stubExplore(page, { seed: rich.DOI, records: { [rich.DOI]: rich } });
   await page.goto(`/?q=${encodeURIComponent(rich.DOI)}`);
+  await page.locator('.result-open').first().click();
+  await expect(page.locator('.coverage-strip')).toBeVisible();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('the hover label never widens the page when text is enlarged', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await stubExplore(page, { seed: bare.DOI, records: { [bare.DOI]: bare } });
+  await page.goto(`/?q=${encodeURIComponent(bare.DOI)}`);
   await page.locator('.result-open').first().click();
   await expect(page.locator('.coverage-strip')).toBeVisible();
   await page.evaluate(() => {

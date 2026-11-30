@@ -13,13 +13,12 @@ export function coverageStrip(work) {
       const supplied = has(work);
       return el(
         'li',
-        {
-          class: `coverage-item${supplied ? '' : ' is-missing'}`,
-          title: !supplied && `${label}: not supplied by the publisher`,
-        },
+        { class: `coverage-item${supplied ? '' : ' is-missing'}` },
         icon(supplied ? 'check' : 'x'),
         label,
-        el('span', { class: 'sr-only' }, supplied ? ': supplied' : ': not supplied'),
+        supplied
+          ? el('span', { class: 'sr-only' }, ': supplied')
+          : el('span', { class: 'coverage-note' }, 'Not supplied by the publisher'),
       );
     }),
   );

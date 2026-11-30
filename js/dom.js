@@ -44,27 +44,27 @@ export function outboundLink(label, href, attrs = {}) {
   );
 }
 const ORCID_PREFIX = 'https://orcid.org/';
+const ORCID_ICON_SIZE = 16;
 const ORCID_ICONS = {
   authenticated: 'assets/orcid/orcid-id.svg',
   unauthenticated: 'assets/orcid/orcid-id-unauthenticated.svg',
 };
-export function nameWithOrcid(person, { compact = false } = {}) {
+export function nameWithOrcid(person) {
   if (!person.orcid) return person.name;
   const authenticated = person.orcidAuthenticated === true;
-  const size = compact ? 16 : 24;
   const cut = person.name.lastIndexOf(' ') + 1;
   return [
     person.name.slice(0, cut),
     el(
       'span',
-      { class: `orcid-badge${compact ? ' is-compact' : ''}` },
+      { class: 'orcid-badge' },
       person.name.slice(cut),
       externalLink(
         el('img', {
           src: ORCID_ICONS[authenticated ? 'authenticated' : 'unauthenticated'],
           alt: 'ORCID iD',
-          width: size,
-          height: size,
+          width: ORCID_ICON_SIZE,
+          height: ORCID_ICON_SIZE,
           decoding: 'async',
         }),
         person.orcid,

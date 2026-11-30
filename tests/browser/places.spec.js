@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { choosePlace, stubPlaceServices, stubCitations } from './fixtures.js';
+import { choosePlace, openPlaceFinder, stubPlaceServices, stubCitations } from './fixtures.js';
 const source = {
   DOI: '10.1234/abydos',
   title: ['Excavations at Abydos'],
@@ -235,6 +235,7 @@ test('an export keeps its original place identity while another place is selecte
   await page.getByRole('button', { name: 'Your collection', exact: true }).click();
   await choosePlace(page, '756512');
   await page.getByRole('button', { name: 'Export 1 publication', exact: true }).click();
+  await openPlaceFinder(page);
   await page.locator('#placeSearch').fill('Thebes');
   await choosePlace(page, '786017');
   const pending = page.waitForEvent('download');
@@ -373,10 +374,12 @@ test('search and review updates preserve keyboard position without stealing back
   await page.locator('#placeTopic').fill('focus-test');
   await page.locator('#placeTopic').press('Enter');
   await expect(page.locator('#placeTopic')).toBeFocused();
+  await openPlaceFinder(page);
   await page.locator('#placeSearch').focus();
   release();
   await expect(page.locator('.place-results-status')).toBeVisible();
   await expect(page.locator('#placeSearch')).toBeFocused();
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Save to collection', exact: true }).click();
   await page.getByRole('button', { name: 'Your collection', exact: true }).click();
   await page.getByRole('button', { name: 'Not place-specific', exact: true }).click();
@@ -446,6 +449,8 @@ test('the place finder searches every Pleiades place in Egypt by name, type and 
   const status = page.locator('.place-finder-status');
   await expect(status).toContainText('Featured places');
   await expect(page.locator('.place-choice')).toHaveCount(25);
+  await openPlaceFinder(page);
+  await page.getByRole('button', { name: /^Filters/ }).click();
   await page.locator('#placeSearch').fill('karanis');
   await expect(status).toContainText('place matches');
   await expect(page.locator('.place-choice-meta').first()).toContainText('Settlement or town');
@@ -457,6 +462,7 @@ test('the place finder searches every Pleiades place in Egypt by name, type and 
   await expect(page.locator('[data-place-id="736932"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.place-results-status')).toBeVisible();
   expect(requests.at(-1).searchParams.get('query.bibliographic')).toBe('Karanis Egypt');
+  await openPlaceFinder(page);
   await page.locator('#placeSearch').fill('');
   await page.locator('#placeType').selectOption('extraction');
   await expect(status).toContainText('places match');
@@ -520,6 +526,7 @@ test('a chosen place shows its live Pleiades record, and says so when Pleiades c
   );
   await page.unroute('https://pleiades.stoa.org/**');
   await page.route('https://pleiades.stoa.org/**', (route) => route.abort());
+  await openPlaceFinder(page);
   await page.locator('#placeSearch').fill('Thebes');
   await choosePlace(page, '786017');
   await expect(page.locator('.place-record')).toContainText('could not be loaded');
@@ -570,25 +577,32 @@ test('on a phone the place picker is one field that opens a sheet with search an
   await expect(sheet).toBeHidden();
   await expect(field).toBeFocused();
 });
-test('on a wide screen the place finder stays inline with no dialog around it', async ({
+test('on a desktop the place picker is the same field, opening a centered dialog', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
   await stubCitations(page);
   await page.route('https://api.crossref.org/**', (r) =>
     r.fulfill({ json: { message: { items: [source], 'total-results': 1 } } }),
   );
   await page.goto('/?view=places');
-  await expect(page.locator('.place-finder-toggle')).toBeHidden();
-  await expect(page.locator('.place-sheet #placeSearch')).toHaveCount(0);
-  await expect(page.locator('#placeSearch')).toBeVisible();
-  await expect(page.locator('#placeType')).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
+  const field = page.locator('.place-finder-toggle');
+  const sheet = page.locator('.place-sheet');
+  await expect(field).toBeVisible();
+  await expect(page.locator('.place-choice').first()).toBeHidden();
   await expect(page.locator('#placeSearch')).toBeHidden();
-  await page.locator('.place-finder-toggle').click();
-  await expect(page.locator('.place-sheet #placeSearch')).toBeVisible();
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(page.locator('.place-sheet')).toBeHidden();
-  await expect(page.locator('#placeSearch')).toBeVisible();
+  await field.click();
+  await expect(sheet).toBeVisible();
+  await expect(page.locator('#placeSearch')).toBeFocused();
+  await expect(page.locator('.place-choice')).toHaveCount(25);
+  const box = await sheet.boundingBox();
+  expect(box.width).toBeLessThanOrEqual(640);
+  expect(Math.abs(box.x + box.width / 2 - 640)).toBeLessThan(2);
+  expect(box.y).toBeGreaterThan(8);
+  expect(box.y + box.height).toBeLessThan(892);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(field).toBeFocused();
 });
 
 test('on a phone the place field says All places while browsing the whole collection', async ({
@@ -617,4 +631,47 @@ test('on a tablet the place sheet stays a readable width and centered', async ({
   const box = await page.locator('.place-sheet').boundingBox();
   expect(box.width).toBeLessThanOrEqual(640);
   expect(Math.abs(box.x + box.width / 2 - 384)).toBeLessThan(2);
+});
+
+test('on a laptop the whole map column stays in view while the results scroll', async ({
+  page,
+}) => {
+  const items = Array.from({ length: 25 }, (_, index) => ({
+    DOI: `10.1234/long-${index}`,
+    title: [`Heliopolis publication number ${index} with a longer title to take up space`],
+    type: 'journal-article',
+    abstract: 'Heliopolis, Egypt. '.repeat(20),
+    'published-online': { 'date-parts': [[2000 + index]] },
+    author: [{ family: 'A', given: 'B' }],
+  }));
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await stubPlaceServices(page);
+  await stubCitations(page);
+  await page.route('https://api.crossref.org/**', (route) =>
+    route.fulfill({ json: { message: { items, 'total-results': 500 } } }),
+  );
+  await page.goto('/?view=places&place=727117&placeName=Heliopolis');
+  await expect(page.locator('.place-publication').first()).toBeVisible();
+  const column = () =>
+    page.evaluate(() => {
+      const node = document.querySelector('.places-geography');
+      const box = node.getBoundingClientRect();
+      return {
+        top: box.top,
+        bottom: box.bottom,
+        viewport: innerHeight,
+        scrolls: node.scrollHeight > node.clientHeight + 1,
+        map: document.querySelector('.places-map').getBoundingClientRect().height,
+      };
+    });
+  for (const y of [900, 2400, 4800]) {
+    await page.evaluate((top) => scrollTo(0, top), y);
+    const found = await column();
+    expect(found.bottom).toBeLessThanOrEqual(found.viewport);
+    expect(found.top).toBeGreaterThanOrEqual(0);
+    expect(found.scrolls).toBe(false);
+    expect(found.map).toBeGreaterThanOrEqual(256);
+  }
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator('footer')).toBeInViewport();
 });

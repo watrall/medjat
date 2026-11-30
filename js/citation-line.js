@@ -81,10 +81,7 @@ export function citationText(work, options) {
 function runContent(run, orcid) {
   if (!orcid || !run.names?.entries.some(({ person }) => person.orcid)) return run.text;
   return [
-    ...run.names.entries.flatMap(({ person, before }) => [
-      before,
-      nameWithOrcid(person, { compact: true }),
-    ]),
+    ...run.names.entries.flatMap(({ person, before }) => [before, nameWithOrcid(person)]),
     run.names.tail,
     run.suffix,
   ];

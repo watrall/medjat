@@ -849,7 +849,7 @@ test('an ORCID iD badge follows ORCID display rules in results and the inspector
   const detail = page.locator('.detail-authors .orcid-link img');
   await expect(detail).toHaveCount(1);
   await expect(detail).toHaveAttribute('src', 'assets/orcid/orcid-id.svg');
-  await expect(detail).toHaveAttribute('width', '24');
+  await expect(detail).toHaveAttribute('width', '16');
   const box = await page.locator('.detail-authors .orcid-link').boundingBox();
   expect(box.width).toBeGreaterThanOrEqual(24);
   expect(box.height).toBeGreaterThanOrEqual(24);

@@ -13,7 +13,12 @@ export async function stubPlaceServices(page) {
   await page.route('https://tile.openstreetmap.org/**', (route) => route.abort());
   await page.route('https://pleiades.stoa.org/**', (route) => route.fulfill({ json: pleiades }));
 }
+export async function openPlaceFinder(page) {
+  const open = await page.locator('.place-sheet').evaluate((node) => node.open);
+  if (!open) await page.locator('.place-finder-toggle').click();
+}
 export async function choosePlace(page, id) {
+  await openPlaceFinder(page);
   await page.locator(`[data-place-id="${id}"]`).first().click();
 }
 export async function stubCitations(page) {
