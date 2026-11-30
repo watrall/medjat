@@ -43,7 +43,7 @@ import { createSearchToggle } from './search-toggle.js';
 import { createHelpDialog } from './help-dialog.js';
 import { SEARCH_FIELDS, isFieldSearch, searchField } from './search-fields.js';
 import { BREAKPOINTS } from './breakpoints.js';
-import { el, icon, emptyState, isPlainClick, notify, skeletons } from './dom.js';
+import { el, icon, emptyState, isPlainClick, notify, outboundLink, skeletons } from './dom.js';
 import { explore } from './explore-engine.js';
 import { DEFAULT_PROVIDERS } from './explore-providers.js';
 
@@ -86,6 +86,7 @@ const state = {
   retrievedAt: '',
   cached: false,
   error: '',
+  missingDOI: '',
   requestId: 0,
   controller: null,
   doiLookup: false,
@@ -829,8 +830,8 @@ function resultTally(loaded, total, doiLookup) {
   if (doiLookup || total <= loaded) return loaded.toLocaleString();
   return `${loaded.toLocaleString()} of ${total > DATE_BROWSE_LIMIT ? `${DATE_BROWSE_LIMIT.toLocaleString()}+` : total.toLocaleString()}`;
 }
-function renderInspector(work) {
-  inspector.show(work);
+function renderInspector(work, options) {
+  inspector.show(work, options);
 }
 function closeInspector() {
   $('research').classList.remove('mobile-detail-open');
@@ -921,18 +922,7 @@ function renderList() {
       list.replaceChildren(el('li', {}, empty));
       return;
     }
-    list.replaceChildren(
-      el(
-        'li',
-        {},
-        emptyState(
-          state.error ? 'Search is unavailable' : 'No publications found.',
-          state.error
-            ? 'Your search is still here. Retry when you are ready.'
-            : 'Try a broader topic, another spelling, or fewer filters. Crossref may not contain the scholarship you need.',
-        ),
-      ),
-    );
+    list.replaceChildren(el('li', {}, emptyResults()));
     return;
   }
   const research = researchData();
@@ -951,6 +941,40 @@ function renderList() {
       }),
     ),
   );
+}
+function emptyResults() {
+  if (state.missingDOI) {
+    const empty = emptyState(
+      'No Crossref record for this DOI.',
+      `Crossref has no record for ${state.missingDOI}. Check it for a typo, a trailing period or extra characters. Some DOIs are registered with other agencies.`,
+    );
+    empty.setAttribute('role', 'alert');
+    empty.append(
+      el(
+        'div',
+        { class: 'empty-actions' },
+        el('button', { class: 'button', onclick: () => $('searchInput').focus() }, 'Edit search'),
+        outboundLink('Look it up at doi.org', `https://doi.org/${state.missingDOI}`),
+      ),
+    );
+    return empty;
+  }
+  if (state.error) {
+    return emptyState(
+      state.errorRetryable ? 'Search did not finish.' : 'This search could not run.',
+      state.errorRetryable
+        ? 'Your search is still here. Retry when you are ready.'
+        : 'Change your search terms or filters, then try again.',
+    );
+  }
+  const term = (state.resultQuery || state.query).q;
+  const empty = emptyState(
+    'No publications found.',
+    `Nothing matched “${term}”. Try a broader topic, another spelling, or fewer filters. Crossref may not contain the scholarship you need.`,
+  );
+  if (!$('clearFilters').disabled)
+    empty.append(el('button', { class: 'button', onclick: clearRefinements }, 'Clear filters'));
+  return empty;
 }
 function toggleSelection(id, checked) {
   if (checked) {
@@ -1018,7 +1042,7 @@ function renderStatus() {
       ? `Applying chart filters in Crossref for “${state.query.q}”.`
       : `${previous ? `Showing the last successful search for “${resultQuery.q}”. ` : `Results for “${resultQuery.q}”. `}${ranking}${state.retrievedAt ? ` · ${state.cached ? 'cached' : 'retrieved'} ${new Date(state.retrievedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}. Relevance and coverage vary.${resultQuery.sort === 'newest' || resultQuery.sort === 'oldest' ? ` Sorted browsing covers the first ${DATE_BROWSE_LIMIT.toLocaleString()} candidates and includes loosely matched records; narrow your search for more focused results.` : ''}`;
   renderSearchNotice($('requestNotice'), {
-    error: state.error,
+    error: state.missingDOI && !state.items.length ? '' : state.error,
     retryable: state.errorRetryable,
     onAction: () =>
       state.errorRetryable ? runSearch(state.failedAppend) : $('searchInput').focus(),
@@ -1047,6 +1071,7 @@ async function runSearch(append = false) {
   $('sortSelect').parentElement.hidden = false;
   state.loading = true;
   state.error = '';
+  state.missingDOI = '';
   state.appending = append;
   state.failedAppend = append;
   state.errorRetryable = true;
@@ -1080,12 +1105,15 @@ async function runSearch(append = false) {
     if (!append && state.view === 'explore') {
       const selected = state.items.find((work) => work.id === state.selected) || state.items[0];
       state.selected = selected?.id || null;
-      renderInspector(selected);
+      renderInspector(selected, { empty: !selected });
       $('research').classList.remove('mobile-detail-open');
     }
   } catch (error) {
     if (controller.signal.aborted || requestId !== state.requestId) return;
     state.errorRetryable = error.retryable !== false;
+    state.missingDOI = error.status === 404 ? normalizeDOI(requestedQuery.q) || '' : '';
+    if (!state.items.length && state.view === 'explore')
+      renderInspector(undefined, { empty: true });
     state.error =
       error.name === 'TimeoutError'
         ? 'Crossref took too long to respond. Retry your search.'
@@ -1239,12 +1267,13 @@ $('discardDraft').addEventListener('click', () => {
   state.draft = { ...(state.resultQuery || state.query) };
   state.query = { ...state.draft };
   state.error = '';
+  state.missingDOI = '';
   syncControls();
   renderStatus();
   updateURL();
   searchHandoff.searchInput().focus();
 });
-$('clearFilters').addEventListener('click', () => {
+function clearRefinements() {
   applyRefinement({
     period: '',
     context: false,
@@ -1257,7 +1286,8 @@ $('clearFilters').addEventListener('click', () => {
     references: false,
   });
   focusRefinementAction();
-});
+}
+$('clearFilters').addEventListener('click', clearRefinements);
 $('exploreNav').addEventListener('click', () => setView('explore'));
 $('placesNav').addEventListener('click', () => setView('places'));
 $('visualizeNav').addEventListener('click', () => setView('visualize'));
@@ -1329,6 +1359,7 @@ async function restoreLocation(resume = null) {
       state.items = [];
       state.nextCursor = null;
       state.error = '';
+      state.missingDOI = '';
       state.doiLookup = false;
       workspacePositions.delete('explore');
       chartReturn = null;

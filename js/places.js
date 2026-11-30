@@ -14,7 +14,7 @@ import { createPlaceRecord } from './place-record.js';
 import { createInspector } from './inspector.js';
 import { createPlaceCollection } from './place-collection.js';
 import { BREAKPOINTS } from './breakpoints.js';
-import { el, icon, externalLink, helpLink, skeletons, notify } from './dom.js';
+import { el, icon, externalLink, helpLink, outboundLink, skeletons, notify } from './dom.js';
 
 export function createPlaces(
   root,
@@ -304,27 +304,62 @@ export function createPlaces(
       inspector,
       collection,
     };
+    const compact = matchMedia(BREAKPOINTS.placesMobile);
+    const intro = el(
+      'details',
+      { class: 'places-intro' },
+      el('summary', {}, 'Matches are suggestions, not proof. About place search'),
+      el(
+        'div',
+        { class: 'places-intro-grid' },
+        el(
+          'div',
+          {},
+          el('h2', {}, 'Finding a place'),
+          el(
+            'p',
+            {},
+            'Choose a place from the list or the map. Medjat searches Crossref for that place\u2019s known names and keeps publications whose title or abstract mention one of them.',
+          ),
+        ),
+        el(
+          'div',
+          {},
+          el('h2', {}, 'Where places come from'),
+          el(
+            'p',
+            {},
+            'Names, locations and dates come from the ',
+            outboundLink('Pleiades gazetteer', 'https://pleiades.stoa.org/'),
+            ', an open reference of ancient places, limited to those inside Egypt\u2019s present borders. Publication records come from Crossref.',
+          ),
+        ),
+        el(
+          'div',
+          { role: 'note' },
+          el('h2', {}, 'Reading a match'),
+          el(
+            'p',
+            {},
+            'Crossref has no place metadata, so a match is a suggestion, not proof that the work concerns the place. Work that never names the place will not appear.',
+            ' ',
+            helpLink('limits:places'),
+          ),
+        ),
+      ),
+    );
+    intro.open = !compact.matches;
+    compact.addEventListener('change', (event) => {
+      if (!event.matches) intro.open = true;
+    });
     root.replaceChildren(
       el(
         'div',
         { class: 'places-heading' },
-        el(
-          'div',
-          {},
-          el('h1', { tabindex: '-1' }, 'Places'),
-          el('p', {}, 'Explore scholarship by ancient place.'),
-        ),
-        externalLink(['Pleiades gazetteer', icon('external-link')], 'https://pleiades.stoa.org/', {
-          class: 'text-button',
-        }),
+        el('h1', { tabindex: '-1' }, 'Places'),
+        el('p', {}, 'Explore scholarship by ancient place.'),
       ),
-      el(
-        'p',
-        { class: 'places-caveat', role: 'note' },
-        'Crossref has no place metadata. Places searches for a place\u2019s names and checks each title and abstract for them, so a match is a suggestion, not proof that the work concerns the place. Work that never names the place will not appear.',
-        ' ',
-        helpLink('limits:places'),
-      ),
+      intro,
       el(
         'div',
         { class: 'places-modes', 'aria-label': 'Places research scope' },

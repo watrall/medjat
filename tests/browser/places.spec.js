@@ -507,6 +507,53 @@ test('Places says at the top, in both modes, that Crossref has no place metadata
   await page.getByRole('button', { name: 'Your collection', exact: true }).click();
   await expect(caveat).toBeVisible();
 });
+test('the Places intro spreads across the full header width and links Pleiades in its text', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stubPlaceServices(page);
+  await page.goto('/?view=places&place=756512');
+  const intro = page.locator('.places-intro');
+  await expect(intro.getByRole('heading')).toHaveText([
+    'Finding a place',
+    'Where places come from',
+    'Reading a match',
+  ]);
+  const frame = await intro.boundingBox();
+  const blocks = await intro.locator('.places-intro-grid > div').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const box = node.getBoundingClientRect();
+      return { left: box.left, right: box.right, top: Math.round(box.top) };
+    }),
+  );
+  expect(new Set(blocks.map((block) => block.top)).size).toBe(1);
+  expect(blocks.at(-1).right).toBeGreaterThan(frame.x + frame.width * 0.85);
+  const heading = await page.locator('.places-heading').boundingBox();
+  expect(frame.width).toBeGreaterThan(heading.width - 2);
+  await expect(intro.getByRole('link', { name: 'Pleiades gazetteer' })).toHaveAttribute(
+    'href',
+    'https://pleiades.stoa.org/',
+  );
+  await expect(page.locator('.places-heading').getByRole('link')).toHaveCount(0);
+});
+test('on a phone the Places intro starts as one line and opens to stacked text', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stubPlaceServices(page);
+  await page.goto('/?view=places');
+  const intro = page.locator('.places-intro');
+  const summary = intro.locator('summary');
+  await expect(summary).toContainText('Matches are suggestions, not proof');
+  expect((await summary.boundingBox()).height).toBeLessThan(70);
+  await expect(intro).not.toHaveAttribute('open', '');
+  await summary.click();
+  const tops = await intro
+    .locator('.places-intro-grid > div')
+    .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
 test('a chosen place shows its live Pleiades record, and says so when Pleiades cannot be reached', async ({
   page,
 }) => {

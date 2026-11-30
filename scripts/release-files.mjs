@@ -276,6 +276,7 @@ export const repositoryFiles = [
   'tests/browser/explore.spec.js',
   'tests/browser/fixtures.js',
   'tests/browser/layout.spec.js',
+  'tests/browser/empty-states.spec.js',
   'tests/browser/links.spec.js',
   'tests/browser/places-qa.spec.js',
   'tests/browser/places.spec.js',

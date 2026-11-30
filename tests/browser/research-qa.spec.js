@@ -77,6 +77,7 @@ test('research views retain accessible controls and reflow across desktop and mo
         `${view} at ${width}`,
       ).toBeLessThanOrEqual(width);
     }
+    await page.evaluate(() => window.scrollTo(0, 0));
     const audit = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .analyze();

@@ -105,6 +105,7 @@ export function createInspector(
     citers = null,
     citersAbort = null;
   let book = null;
+  let noResults = false;
   let bookElement = null;
   const tabList = () =>
     suggest ? [...BASE_TABS.slice(0, 2), ['explore', 'Suggestions'], BASE_TABS[2]] : BASE_TABS;
@@ -165,10 +166,17 @@ export function createInspector(
   }
   function show(
     next,
-    { fromReference = false, reading = null, silent = false, restorePage = true } = {},
+    {
+      fromReference = false,
+      reading = null,
+      silent = false,
+      restorePage = true,
+      empty = false,
+    } = {},
   ) {
     generation++;
     work = next;
+    noResults = empty;
     tab = tabList().some(([id]) => id === reading?.tab) ? reading.tab : 'overview';
     style = CITATION_STYLES.some(([key]) => key === reading?.style) ? reading.style : style;
     referenceLimit = Math.max(
@@ -250,11 +258,17 @@ export function createInspector(
     root.replaceChildren(top);
     if (!work) {
       root.append(
-        emptyState(
-          'A closer look.',
-          'Choose a publication to see its details, follow references, or save it to your collection.',
-          'book-open',
-        ),
+        noResults
+          ? emptyState(
+              'Nothing to show yet.',
+              'Publication details appear here once a search finds results.',
+              'book-open',
+            )
+          : emptyState(
+              'A closer look.',
+              'Choose a publication to see its details, follow references, or save it to your collection.',
+              'book-open',
+            ),
       );
       return;
     }
