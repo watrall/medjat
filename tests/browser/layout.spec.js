@@ -93,3 +93,49 @@ test('a direct record link at 1300px keeps the results column at least 22rem wid
   expect(found.results.width).toBeGreaterThanOrEqual(352);
   expect(found.workspace.right - found.inspector.right).toBeLessThan(2);
 });
+
+const withOrcid = {
+  ...record,
+  DOI: '10.1234/orcid',
+  author: [
+    { family: 'Smith', given: 'Ada', ORCID: 'https://orcid.org/0000-0002-1825-0097' },
+    {
+      family: 'Jones',
+      given: 'Bea',
+      ORCID: 'https://orcid.org/0000-0001-5109-3700',
+      'authenticated-orcid': true,
+    },
+  ],
+};
+
+const orcidOffsets = (page, scope = '#inspector') =>
+  page.evaluate(
+    (root) =>
+      [...document.querySelectorAll(`${root} .orcid-badge`)].map((badge) => {
+        const icon = badge.querySelector('img').getBoundingClientRect();
+        const probe = document.createElement('span');
+        probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+        badge.insertBefore(probe, badge.firstChild);
+        const baseline = probe.getBoundingClientRect().bottom;
+        probe.remove();
+        const style = getComputedStyle(badge);
+        const context = document.createElement('canvas').getContext('2d');
+        context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const capHeight = context.measureText('H').actualBoundingBoxAscent;
+        return icon.top + icon.height / 2 - (baseline - capHeight / 2);
+      }),
+    scope,
+  );
+
+test('the ORCID icon sits on the vertical center of the name before it, in both variants', async ({
+  page,
+}) => {
+  await stubExplore(page, { seed: withOrcid.DOI, records: { [withOrcid.DOI]: withOrcid } });
+  await page.goto(`/?q=${encodeURIComponent(withOrcid.DOI)}`);
+  await expect(page.locator('#inspector .orcid-badge')).toHaveCount(2);
+  for (const scope of ['#inspector', '.result-row']) {
+    const offsets = await orcidOffsets(page, scope);
+    expect(offsets.length).toBeGreaterThan(0);
+    for (const offset of offsets) expect(Math.abs(offset), scope).toBeLessThanOrEqual(1);
+  }
+});

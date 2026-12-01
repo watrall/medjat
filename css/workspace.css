@@ -906,6 +906,8 @@ h1 {
   display: inline-flex;
   margin-block: -4px;
   margin-inline: 0 -4px;
+  position: relative;
+  inset-block-start: -0.1em;
   vertical-align: middle;
   align-items: center;
   justify-content: center;

@@ -772,7 +772,7 @@ export function createInspector(
     if (funders.length)
       container.append(
         section(
-          'Funding supplied',
+          'Funder',
           el(
             'ul',
             { class: 'name-list' },

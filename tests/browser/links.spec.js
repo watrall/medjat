@@ -42,7 +42,7 @@ const section = (page, name) =>
 
 test('institutions and funders are links that search for them', async ({ page }) => {
   await open(page);
-  const funder = section(page, 'Funding supplied').getByRole('link', {
+  const funder = section(page, 'Funder').getByRole('link', {
     name: 'Arts and Humanities Research Council',
     exact: true,
   });
@@ -100,7 +100,7 @@ test('a verified institution gets an outbound ror.org link, and others do not', 
 
 test('each award is labelled and sits on its own line below the funder', async ({ page }) => {
   await open(page);
-  const row = section(page, 'Funding supplied').locator('li', {
+  const row = section(page, 'Funder').locator('li', {
     hasText: 'Arts and Humanities Research Council',
   });
   await expect(row.locator('.name-detail')).toHaveText('Award AH/L004569/1');
@@ -146,7 +146,7 @@ test('a funder entry with no name or a null entry does not break the record', as
   await stubExplore(page, { seed: odd.DOI, records: { [odd.DOI]: odd } });
   await page.goto(`/?q=${encodeURIComponent(odd.DOI)}`);
   await expect(page.locator('.detail-title')).toBeVisible();
-  const rows = section(page, 'Funding supplied').locator('li');
+  const rows = section(page, 'Funder').locator('li');
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toHaveText('Award X-1');
   await expect(rows.last().getByRole('link', { name: 'Real Funder' })).toBeVisible();
@@ -185,7 +185,7 @@ test('an award with a Crossref grant record links to it', async ({ page }) => {
     award: 'P37291',
     project: [{ title: 'Parsing metabolic mechanisms' }],
   });
-  const link = section(page, 'Funding supplied').getByRole('link', {
+  const link = section(page, 'Funder').getByRole('link', {
     name: 'Grant record for award P37291',
   });
   await expect(link).toHaveAttribute('href', 'https://doi.org/10.55776/p37291');
@@ -197,23 +197,19 @@ test('an award with a Crossref grant record links to it', async ({ page }) => {
 
 test('free-text awards and funders without an identifier are never looked up', async ({ page }) => {
   const asked = await grantRoute(page, null);
-  await expect(section(page, 'Funding supplied').locator('.name-detail')).toHaveText([
+  await expect(section(page, 'Funder').locator('.name-detail')).toHaveText([
     'Award P37291',
     'Award Philip Leverhulme Prize',
     'Award Q99999',
   ]);
   await expect.poll(() => asked.length).toBe(1);
-  await expect(
-    section(page, 'Funding supplied').getByRole('link', { name: /Grant record/ }),
-  ).toHaveCount(0);
+  await expect(section(page, 'Funder').getByRole('link', { name: /Grant record/ })).toHaveCount(0);
 });
 
 test('a result that is not a grant never produces a grant link', async ({ page }) => {
   const asked = await grantRoute(page, { DOI: '10.1234/paper', type: 'journal-article' });
   await expect.poll(() => asked.length).toBe(1);
-  await expect(
-    section(page, 'Funding supplied').getByRole('link', { name: /Grant record/ }),
-  ).toHaveCount(0);
+  await expect(section(page, 'Funder').getByRole('link', { name: /Grant record/ })).toHaveCount(0);
 });
 
 test('on a phone the grant record link appears once the lookup returns', async ({ page }) => {
@@ -229,7 +225,7 @@ test('on a phone the grant record link appears once the lookup returns', async (
   await page.goto(`/?q=${encodeURIComponent(funded.DOI)}`);
   await page.locator('.result-open').first().click();
   await expect(
-    section(page, 'Funding supplied').getByRole('link', { name: 'Grant record for award P37291' }),
+    section(page, 'Funder').getByRole('link', { name: 'Grant record for award P37291' }),
   ).toBeVisible();
 });
 
@@ -254,7 +250,7 @@ test('a late grant lookup never wipes a note that is being typed', async ({ page
   await expect(note).toBeFocused();
   release();
   await expect(
-    section(page, 'Funding supplied').getByRole('link', { name: 'Grant record for award P37291' }),
+    section(page, 'Funder').getByRole('link', { name: 'Grant record for award P37291' }),
   ).toBeVisible();
   await expect(note).toHaveValue('half-written thought');
   await expect(note).toBeFocused();
@@ -279,6 +275,6 @@ test('funders without an identifier do not use up the grant lookups', async ({ p
   });
   await page.goto(`/?q=${encodeURIComponent(mixed.DOI)}`);
   await expect(
-    section(page, 'Funding supplied').getByRole('link', { name: 'Grant record for award P37291' }),
+    section(page, 'Funder').getByRole('link', { name: 'Grant record for award P37291' }),
   ).toBeVisible();
 });
