@@ -78,7 +78,7 @@ clear and so they can be revisited as Crossref changes.
 
 ## Data, storage, and privacy
 
-Searches go directly from the browser to Crossref. Requests identify the application contact through `mailto=admin@wunderkammer.dev`; there are no credentials in the frontend. The client caches recent responses in memory, cancels superseded searches, applies timeouts, and backs off on appropriate transient errors.
+Searches go directly from the browser to Crossref. Requests identify the application contact through `mailto=EMAIL_ADDRESS`; there are no credentials in the frontend. The client caches recent responses in memory, cancels superseded searches, applies timeouts, and backs off on appropriate transient errors.
 
 Medjat retains the existing browser storage identifiers and accepts collection backups exported under the former Ancient Egypt Research Explorer name. The collection is stored in IndexedDB on the current browser and origin. Read/write transactions protect concurrent saves, removals, and imports; open tabs refresh through change notifications. Existing localStorage collections migrate once without deleting the original backup. The collection is not synchronized between devices or between localhost and a hosted deployment. Private browsing, clearing browser data, and storage limits can remove it. The interface reports storage failures and keeps changes in memory for the visit when persistence is unavailable; export a JSON backup to keep a portable copy. Collections support up to 500 publications.
 
@@ -90,83 +90,11 @@ Publication-date sorts use offset pagination, limited here to the first 10,000 c
 
 Open Library cover requests contain the deposited ISBN of the inspected book. Covers are requested only for inspected records and credited to Open Library. When a publication is inspected, its DOI is sent to OpenCitations (api.opencitations.net) to list the works that cite it, and again to Crossref to name them when the Connections tab is opened. The list is credited to OpenCitations in the app. To suggest what is close by, an inspected publication's DOI, its ISBN or ISSN, its references' DOIs, and its authors' and editors' names and ORCID iDs are sent to Crossref, OpenCitations and DataCite (api.datacite.org), always at background priority and never before the publication is opened; setting `medjat-suggestions` to `off` in the browser's local storage stops all of it. Google Fonts supplies Quicksand. Crossref supplies the official “Metadata from Crossref” badge directly from its asset CDN, following its [brand guidance](https://www.crossref.org/brand/). There is no application analytics or account system.
 
-s, and the shared request budget  |
-| `js/explore-providers.js`     | The kinds of suggestion and how each is found                                         |
-| `js/explore-datacite.js`      | Linked-dataset lookups in DataCite                                                    |
-| `js/explore-select.js`        | Removes what the reader has, merges duplicates, and picks the short list              |
-| `js/explore-view.js`          | The Suggestions tab and suggestion cards                                              |
-| `js/explore-state.js`         | Loading, caching and redrawing a record's suggestions for the inspector               |
-| `js/annotations.js`           | Note and tag limits and tag parsing for saved publications                            |
-| `js/citation-line.js`         | Author, year and source lines for result rows and plain-text citations                |
-| `js/facet-lists.js`           | Type, access and decade rows in the refinement rail                                   |
-| `js/facets.js`                | Crossref count requests behind the refinement rows                                    |
-| `js/filters.js`               | Reading and writing the refinement controls, and building Crossref filters            |
-| `js/help-dialog.js`           | The Search help dialog                                                                |
-| `js/history-list.js`          | Recent and kept search lists on the landing page                                      |
-| `js/landing-tiles.js`         | Landing page topic tiles and their selection                                          |
-| `js/notes-form.js`            | The notes and tags form for a saved publication                                       |
-| `js/opencitations.js`         | Citing-work lists and citation counts from OpenCitations                              |
-| `js/place-finder.js`          | Place search and selection controls in Places                                         |
-| `js/place-record.js`          | The Pleiades record disclosure for a place                                            |
-| `js/place-review-list.js`     | Publication list with inspect, assign, reset and classify actions for place review    |
-| `js/pleiades-record.js`       | Fetching and summarizing Pleiades place records                                       |
-| `js/search-fields.js`         | The search modes: all metadata, title, author, and so on                              |
-| `js/search-handoff.js`        | Moves search between the page and the masthead as it scrolls                          |
-| `js/search-history.js`        | Storage for recent and kept searches                                                  |
-| `js/search-toggle.js`         | The phone button that opens and closes the search tools                               |
-| `js/updates.js`               | Update and retraction notice labels and severity                                      |
-| `js/collection.js`            | Collection validation, legacy storage input, and import/backup format                 |
-| `js/collection-store.js`      | Transactional browser persistence and cross-tab change notifications                  |
-| `js/collection-tools.js`      | Collection search, scoped export, selection feedback, and import                      |
-| `js/decision-keys.js`         | Persisted review and change key contracts                                             |
-| `js/session.js`               | Per-tab reading-position persistence                                                  |
-| `js/download.js`              | Shared text/blob download helper                                                      |
-| `js/export.js`                | Bibliography conversion, CSV, JSON, and downloads                                     |
-| `js/aggregates.js`            | Whole-query Crossref facet and metadata-presence summaries                            |
-| `js/visualize.js`             | The Visualize page: sections, section nav, data tables, and aggregate CSV             |
-| `js/viz-data.js`              | Pure functions that turn a ranked window into each chart's data                       |
-| `js/viz-charts.js`            | Chart definitions, sentences, and tooltips for the Visualize page                     |
-| `js/viz-palette.js`           | Reads the chart colour tokens for the chart library                                   |
-| `js/references.js`            | Pure reference overlap and provenance analysis                                        |
-| `js/research.js`              | Reference review, manual matching, and worker coordination                            |
-| `js/research-worker.js`       | Bounded local reference computation                                                   |
-| `js/research-store.js`        | Per-item review persistence and portable decisions                                    |
-| `js/place-data.js`            | Pleiades index, metadata mention evidence, and Crossref place queries                 |
-| `js/place-search.js`          | Name, type and period search over the bundled place index                             |
-| `js/place-state.js`           | Applied Places URL parsing and serialization                                          |
-| `js/place-publication.js`     | Shared bibliographic identity for place research                                      |
-| `js/place-publication-row.js` | Place publication row rendering and collection actions                                |
-| `js/place-focus.js`           | Focus continuity for updating place research surfaces                                 |
-| `js/place-map.js`             | Lazy-loaded Leaflet map, clustering, and geographic navigation                        |
-| `js/places.js`                | Linked place discovery, publication inspector, and return context                     |
-| `js/place-collection.js`      | Reviewed saved-place associations and scoped bibliography export                      |
-| `js/changes.js`               | Explicit saved-metadata comparison and acceptance                                     |
-| `js/coverage.js`              | The fields whose presence in a record is counted, shared by the record row and charts |
-| `js/coverage-strip.js`        | The row on Overview showing what the publisher supplied                               |
-| `js/covers.js`                | ISBN validation and attributed Open Library covers                                    |
-| `js/dom.js`                   | Text-safe DOM construction, shared interface helpers, and the outside-link style      |
-| `css/tokens.css`              | Primitive and semantic design tokens                                                  |
-| `css/workspace.css`           | Components, layout, responsive behavior, and interaction states                       |
 
-API-supplied text is rendered through DOM text nodes. Data is not embedded in inline event handlers. DOI, ORCID, ISBN, and external URL handling have explicit validation. Raw deposited records remain available for download.
 
-## Development checks
 
-Use Node 24 and Python 3:
 
-```sh
-npm ci
-npm run format:check
-npm run lint
-npm run typecheck
-npm run check
-npm test
-npm run test:e2e
-```
 
-The application targets current evergreen browsers with ES modules, OKLCH color, `AbortSignal.any`, and `structuredClone` (Safari 17.4+, Chrome/Edge 116+, Firefox 124+ or later).
-
-Local browser tests use installed Google Chrome. In CI they use Playwright Chromium; install it with `npx playwright install --with-deps chromium`. Browser tests isolate synthetic fixtures under `tests/browser`; fixtures are not served as fallback research results. The suite covers the discover/inspect/save/export/import workflow, persistence, keyboard focus, period/filter queries, pagination, history, references, narrow layouts, errors, empty responses, untrusted metadata, and automated a
 
 
 
