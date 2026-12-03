@@ -34,29 +34,6 @@ Switch to **Your collection** to inspect place associations in saved Crossref re
 
 **Living bibliography**, inside Collection, checks saved DOIs against current Crossref metadata on request. Compare changed fields, inspect the current record, and accept or defer each update. Accepted changes preserve the original save time and retain previous metadata in the research backup. Concurrent changes or removals in another tab prevent stale acceptance. Update notices expose their deposited type, source, and DOI; read the notice to establish its meaning. A check finding no notices is not proof that a work has no correction or retraction.
 
-Repository: [watrall/medjat](https://github.com/watrall/medjat).
-
-## Run locally
-
-The application is static HTML, CSS, and ES modules. There is no runtime framework, backend service, API key, or required account.
-
-With Python 3 installed:
-
-```sh
-python3 scripts/serve.py
-```
-
-Open [the local explorer](http://127.0.0.1:8614). Use an HTTP server rather than opening `index.html` directly, because the browser needs to load ES modules.
-
-Alternatively, after installing the development dependencies:
-
-```sh
-npm ci
-npm run dev
-```
-
-The source runs directly without compilation. For hosting, use `npm run build` to assemble the runtime files in `dist/`. Relative asset paths support deployment under a subpath.
-
 ## Coverage and interpretation
 
 The in-app **Search help** dialog (How to search, Limitations) states these limits in plain language. Keep it in step with this section.
@@ -113,21 +90,7 @@ Publication-date sorts use offset pagination, limited here to the first 10,000 c
 
 Open Library cover requests contain the deposited ISBN of the inspected book. Covers are requested only for inspected records and credited to Open Library. When a publication is inspected, its DOI is sent to OpenCitations (api.opencitations.net) to list the works that cite it, and again to Crossref to name them when the Connections tab is opened. The list is credited to OpenCitations in the app. To suggest what is close by, an inspected publication's DOI, its ISBN or ISSN, its references' DOIs, and its authors' and editors' names and ORCID iDs are sent to Crossref, OpenCitations and DataCite (api.datacite.org), always at background priority and never before the publication is opened; setting `medjat-suggestions` to `off` in the browser's local storage stops all of it. Google Fonts supplies Quicksand. Crossref supplies the official “Metadata from Crossref” badge directly from its asset CDN, following its [brand guidance](https://www.crossref.org/brand/). There is no application analytics or account system.
 
-## Application structure
-
-Quicksand typography, Lucide icons, and the supplied papyrus mark define the interface. The layout moves from a refinement/list/inspector workspace on desktop to linked list and detail views on mobile.
-
-| Module                        | Responsibility                                                                        |
-| ----------------------------- | ------------------------------------------------------------------------------------- |
-| `js/main.js`                  | Query state, view transitions, result rendering, and collection actions               |
-| `js/view-config.js`           | View labels and skip-link targets                                                     |
-| `js/breakpoints.js`           | Shared JavaScript media-query values                                                  |
-| `js/data.js`                  | Scholarly period presets, normalization, identifiers, and shareable query state       |
-| `js/crossref.js`              | API requests, cancellation, caching, retries, pagination, and citation negotiation    |
-| `js/result-row.js`            | Result row rendering and row-level actions                                            |
-| `js/search-status.js`         | Search notices, retry actions, and pagination footer                                  |
-| `js/inspector.js`             | Publication metadata, references, relationships, and citation views                   |
-| `js/explore-engine.js`        | Suggestion providers, strategy fallbacks, time limits, and the shared request budget  |
+s, and the shared request budget  |
 | `js/explore-providers.js`     | The kinds of suggestion and how each is found                                         |
 | `js/explore-datacite.js`      | Linked-dataset lookups in DataCite                                                    |
 | `js/explore-select.js`        | Removes what the reader has, merges duplicates, and picks the short list              |
@@ -203,28 +166,10 @@ npm run test:e2e
 
 The application targets current evergreen browsers with ES modules, OKLCH color, `AbortSignal.any`, and `structuredClone` (Safari 17.4+, Chrome/Edge 116+, Firefox 124+ or later).
 
-Local browser tests use installed Google Chrome. In CI they use Playwright Chromium; install it with `npx playwright install --with-deps chromium`. Browser tests isolate synthetic fixtures under `tests/browser`; fixtures are not served as fallback research results. The suite covers the discover/inspect/save/export/import workflow, persistence, keyboard focus, period/filter queries, pagination, history, references, narrow layouts, errors, empty responses, untrusted metadata, and automated accessibility checks.
+Local browser tests use installed Google Chrome. In CI they use Playwright Chromium; install it with `npx playwright install --with-deps chromium`. Browser tests isolate synthetic fixtures under `tests/browser`; fixtures are not served as fallback research results. The suite covers the discover/inspect/save/export/import workflow, persistence, keyboard focus, period/filter queries, pagination, history, references, narrow layouts, errors, empty responses, untrusted metadata, and automated a
 
-An optional live integration check makes a small number of real Crossref requests:
 
-```sh
-npm run test:live
-```
 
-The live check is deliberately separate from CI because service availability and deposited records can change.
-The checked-in Lucide sprite contains only the icons used by the interface. Regenerate it after changing the icon list:
-
-```sh
-npm run build:icons
-```
-
-## Publishing
-
-[Medjat](https://medjat.wunderkammer.dev/) is hosted on Cloudflare Pages. `npm run build` creates `dist/` from an explicit runtime file list. Publish only that directory so tests, development scripts, source data snapshots, package metadata, and repository documentation are excluded from the website. Tests and CI remain in the source repository.
-
-The Cloudflare Pages project uses `main` as the production branch, `npm run build` as the build command, and `dist` as the build output directory. Leave the root directory at the repository root. `.node-version` pins the build to Node 24.
-
-`npm run check:repository` checks tracked paths throughout the reachable commit history against the repository file list. GitHub Actions runs this check, syntax checks, unit tests, browser tests, and the runtime build. The workflow only validates the repository; Cloudflare manages deployment separately. Cloudflare's automatic deployments do not wait for GitHub Actions to finish.
 
 ## Maintaining place names
 
